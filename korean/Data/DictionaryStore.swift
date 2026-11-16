@@ -6,6 +6,20 @@ struct DictionaryEntry: Identifiable, Sendable {
     let lemma: String
     let englishLemma: String?
     let englishDefinition: String
+    let includedHanja: [HanjaEntry]
+    let examples: [Example]
+}
+
+struct Example: Identifiable {
+    let id: Int64
+    let korean: String
+    let english: String
+}
+
+struct HanjaEntry: Identifiable {
+    let id: Int64
+    let character: String
+    let englishDefinition: String
 }
 
 actor DictionaryStore {
@@ -114,7 +128,9 @@ actor DictionaryStore {
                         id: sqlite3_column_int64(statement, 0),
                         lemma: string(from: statement, column: 1) ?? "",
                         englishLemma: string(from: statement, column: 2),
-                        englishDefinition: string(from: statement, column: 3) ?? ""
+                        englishDefinition: string(from: statement, column: 3) ?? "",
+                        includedHanja: [],
+                        examples: []
                     )
                 )
             case SQLITE_DONE:

@@ -23,26 +23,40 @@ struct DictionaryEntryView: View {
             }
             
             Section("TRANSLATION") {
-                Text("Hello")
+                Text(word.englishDefinition)
             }
             
-            Section("HANJA IN THIS WORD") {
-                
+            if !word.includedHanja.isEmpty {
+                Section("HANJA IN THIS WORD") {
+                    ForEach(word.includedHanja) { hanja in
+                        HanjaRow(hanja: hanja)
+                    }
+                }
             }
             
-            Section("EXAMPLES") {
-                
+            if !word.examples.isEmpty {
+                Section("EXAMPLES") {
+                    ForEach(word.examples) { example in
+                        ExampleRow(example: example)
+                    }
+                    
+                    Button { } label: {
+                        HStack {
+                            Text("More...")
+                            
+                            Spacer()
+                            
+                            Text("Showing 1 of \(word.examples.count)")
+                                .font(.callout)
+                                .foregroundStyle(Color.secondary)
+                        }
+                    }
+                }
             }
             
             Section("NOTE") {
-                
-            }
-            
-            Section {
-                EmptyView()
-            } footer: {
-                Button("Suggest an Edit") { }
-                .frame(maxWidth: .infinity, alignment: .center)
+                Button("Add a note") { }
+                Button("Send feedback") { }
             }
         }
         .listStyle(.grouped)
@@ -54,14 +68,67 @@ struct DictionaryEntryView: View {
         HStack(spacing: 18) {
             Text(type)
                 .foregroundStyle(Color.secondary)
-                .frame(width: 120, alignment: .trailing)
+                .frame(width: 100, alignment: .trailing)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
             
             Text(info)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+    
+    private func HanjaRow(hanja: HanjaEntry) -> some View {
+        NavigationLink {
+            HanjaView(hanja: hanja)
+        } label: {
+            HStack(spacing: 18) {
+                Text(hanja.character)
+                    .foregroundStyle(Color.secondary)
+                
+                Text(hanja.englishDefinition)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+    
+    private func ExampleRow(example: Example) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(example.korean)
+            
+            Text(example.english)
+                .font(.callout)
+                .foregroundStyle(Color.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 }
 
 #Preview {
-    DictionaryEntryView(word: DictionaryEntry(id: 1, lemma: "한국어", englishLemma: "Korean", englishDefinition: "the language of Korea"))
+    DictionaryEntryView(
+        word: DictionaryEntry(
+            id: 1,
+            lemma: "한국어",
+            englishLemma: "Korean",
+            englishDefinition: "the Korean language",
+            includedHanja: [
+                HanjaEntry(
+                    id: 1,
+                    character:  "学",
+                    englishDefinition: "to learn"
+                ),
+                HanjaEntry(
+                    id: 2,
+                    character:  "校",
+                    englishDefinition: "to teach"
+                )
+            ],
+            examples: [
+                Example(
+                    id: 1,
+                    korean: "제가 한국어를 배우고 있습니다",
+                    english: "I am learning Korean"
+                )
+            ]
+        )
+    )
 }
