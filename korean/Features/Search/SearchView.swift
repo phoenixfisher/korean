@@ -17,73 +17,80 @@ struct SearchView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    VStack(spacing: 26) {
-                        VStack(spacing: 0) {
-                            Text("The")
-                                .font(.caption2)
-                                .frame(alignment: .leading)
-                                .offset(x: -36, y: 6)
-                                .opacity(0.8)
-                            
-                            Text("Korean")
-                                .font(.title)
+            ZStack {
+                Group {
+                    if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+    //                    VStack(spacing: 20) {
+                            ZStack {
+                                Text("Beta")
+                                    .font(.system(size: 90, weight: .bold))
+                                    .opacity(0.05)
+                                    .italic()
+                                
+                                VStack(spacing: -6) {
+                                    Text("The")
+                                        .font(.caption2)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    
+                                    Text("Korean")
+                                        .font(.title)
+                                    
+                                    Text("App")
+                                        .font(.caption2)
+                                        .frame(maxWidth: .infinity, alignment: .trailing)
+                                }
                                 .fontWeight(.bold)
                                 .foregroundStyle(Color.accent)
-                            
-                            Text("App")
-                                .font(.caption2)
-                                .frame(alignment: .trailing)
-                                .offset(x: 36, y: -6)
-                                .opacity(0.8)
-                        }
-                        
-                        Text("Beta 1.0")
-                            .font(.caption)
-                            .italic()
-                    }
-                } else if isSearching {
-                    ProgressView("Searching…")
-                } else if let errorMessage {
-                    ContentUnavailableView(
-                        "Dictionary Unavailable",
-                        systemImage: "exclamationmark.triangle",
-                        description: Text(errorMessage)
-                    )
-                } else if results.isEmpty {
-                    ContentUnavailableView.search(text: searchText)
-                } else {
-                    // Dictionary result list
-                    List(results) { entry in
-                        NavigationLink {
-                            DictionaryEntryView(word: entry)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(entry.lemma)
-                                    .font(.headline)
-
-                                if let englishLemma = entry.englishLemma, !englishLemma.isEmpty {
-                                    Text(englishLemma)
-                                        .font(.subheadline)
-                                        .fontWeight(.medium)
-                                } else {
-                                    Text(entry.englishDefinition)
-                                        .font(.body)
-                                        .foregroundStyle(.secondary)
-                                }
+                                .fixedSize(horizontal: true, vertical: false)
                             }
-                            .padding(.vertical, 4)
+                             
+                            // Old version indicator
+    //                        Text("Beta 1.0")
+    //                            .font(.caption)
+    //                            .italic()
+    //                    }
+                    } else if isSearching {
+                        ProgressView("Searching…")
+                    } else if let errorMessage {
+                        ContentUnavailableView(
+                            "Dictionary Unavailable",
+                            systemImage: "exclamationmark.triangle",
+                            description: Text(errorMessage)
+                        )
+                    } else if results.isEmpty {
+                        ContentUnavailableView.search(text: searchText)
+                    } else {
+                        // Dictionary result list
+                        List(results) { entry in
+                            NavigationLink {
+                                DictionaryEntryView(word: entry)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(entry.lemma)
+                                        .font(.headline)
+                                    
+                                    if let englishLemma = entry.englishLemma, !englishLemma.isEmpty {
+                                        Text(englishLemma)
+                                            .font(.subheadline)
+                                            .fontWeight(.medium)
+                                    } else {
+                                        Text(entry.englishDefinition)
+                                            .font(.body)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                                .padding(.vertical, 4)
+                            }
                         }
+                        .listStyle(.plain)
                     }
-                    .listStyle(.plain)
                 }
             }
-            .searchable(
-                text: $searchText,
-                placement: .toolbarPrincipal,
-                prompt: "Search any word in Korean or English"
-            )
+            .frame(maxHeight: .infinity)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                GlassSearchBar(text: $searchText, placeholder: "Search Korean or English")
+                    .padding(.horizontal)
+            }
             .task(id: searchText) {
                 await search()
             }
@@ -116,4 +123,8 @@ struct SearchView: View {
             isSearching = false
         }
     }
+}
+
+#Preview {
+    SearchView()
 }
