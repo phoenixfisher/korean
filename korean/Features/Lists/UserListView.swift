@@ -1,0 +1,28 @@
+//
+//  UserListView.swift
+//  korean
+//
+//  Created by Phoenix Fisher on 11/19/26.
+//
+
+import SwiftUI
+
+struct UserListView: View {
+    let list: UserCreatedList
+    
+    var body: some View {
+        List {
+            Section {
+                ForEach(list.items) { entry in
+                    EntryNavLabelView(entry: entry)
+                }
+            } header: {
+                HStack {
+                    Label(list.name, systemImage: list.icon)
+                    Spacer()
+                    Text(String(list.items.count))
+                }
+            }
+        }
+    }
+}

@@ -65,21 +65,7 @@ struct SearchView: View {
                             NavigationLink {
                                 DictionaryEntryView(word: entry)
                             } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(entry.lemma)
-                                        .font(.headline)
-                                    
-                                    if let englishLemma = entry.englishLemma, !englishLemma.isEmpty {
-                                        Text(englishLemma)
-                                            .font(.subheadline)
-                                            .fontWeight(.medium)
-                                    } else {
-                                        Text(entry.englishDefinition)
-                                            .font(.body)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                }
-                                .padding(.vertical, 4)
+                                EntryNavLabelView(entry: entry)
                             }
                         }
                         .listStyle(.plain)
