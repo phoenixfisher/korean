@@ -24,11 +24,12 @@ struct GlassSearchBar: View {
                         .focused($isFocused)
                         .submitLabel(.done)
                         .autocorrectionDisabled()
-                        .fixedSize(horizontal: !isFocused, vertical: false)
+                        .fixedSize(horizontal: !isFocused && text.isEmpty, vertical: false)
                     
                     if !text.isEmpty {
                         Button {
                             text = ""
+                            isFocused = true
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundStyle(.secondary)
@@ -41,7 +42,7 @@ struct GlassSearchBar: View {
                 .padding(.horizontal, 14)
                 .glassEffect(.regular.interactive(), in: .capsule)
                 
-                if isFocused {
+                if isFocused || !text.isEmpty {
                     Button {
                         text = ""
                         isFocused = false
@@ -57,7 +58,7 @@ struct GlassSearchBar: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .animation(.smooth(duration: 0.2), value: isFocused)
+        .animation(.smooth(duration: 0.5), value: isFocused)
     }
 }
 
