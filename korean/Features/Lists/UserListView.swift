@@ -18,7 +18,7 @@ struct UserListView: View {
                 }
             } header: {
                 HStack {
-                    Label(list.name, systemImage: list.icon)
+                    Label(list.name, systemImage: list.icon.symbol)
                     Spacer()
                     Text(String(list.items.count))
                 }
