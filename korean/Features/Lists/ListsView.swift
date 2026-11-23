@@ -15,20 +15,28 @@ struct ListsView: View {
     @State private var createNewList: Bool = true
     @State private var newListTitle: String = ""
     @State private var selectedSymbol: String = "list.bullet"
+    @State private var selectedColor: Color = .accentColor
     
     private let availableSymbols: [String] = [
-        "character.book.closed",
-        "character.bubble",
+        "book.closed",
         "character",
-        "textformat.abc",
         "list.bullet",
-        "list.number",
-        "checkmark.circle",
         "bookmark",
         "pencil",
-        "speaker.wave.2",
-        "arrow.trianglehead.2.clockwise.rotate.90",
         "graduationcap"
+    ]
+    
+    private let availableColors: [Color] = [
+        .red,
+        .orange,
+        .yellow,
+        .green,
+        .blue,
+        .indigo,
+        .purple,
+        .accentColor,
+        .gray,
+        .black
     ]
     
     var body: some View {
@@ -86,37 +94,76 @@ struct ListsView: View {
             }
             .sheet(isPresented: $createNewList) {
                 NavigationStack {
-                    Form {
-                        Section(header: Text("Title")) {
-                            TextField("Name your list", text: $newListTitle)
-                                .submitLabel(.done)
-                                .autocorrectionDisabled()
-                        }
+                    VStack(spacing: 20) {
+                        Spacer(minLength: 0)
                         
-                        Section(header: Text("Icon")) {
-                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4)) {
-                                ForEach(availableSymbols, id: \.self) { symbol in
-                                    Button {
-                                        selectedSymbol = symbol
-                                    } label: {
-                                        Image(systemName: symbol)
-                                            .padding()
-                                    }
+                        TextField("Name your list", text: $newListTitle)
+                            .font(.title3)
+                            .autocorrectionDisabled()
+                            .submitLabel(.done)
+                            .padding(.horizontal)
+                            .padding(.vertical, 10)
+                            .glassEffect(.regular.interactive(), in: .capsule)
+                            .padding(.horizontal)
+                        
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3)) {
+                            ForEach(availableSymbols, id: \.self) { symbol in
+                                Button {
+                                    selectedSymbol = symbol
+                                } label: {
+                                    Image(systemName: symbol)
+                                        .font(.title2)
+                                        .padding(24)
+                                        .background {
+                                            if selectedSymbol == symbol { Color(.systemBackground)
+                                            }
+                                        }
+                                        .cornerRadius(12)
+                                        .foregroundStyle(selectedColor)
                                 }
                             }
                         }
-                    }
-                    .safeAreaInset(edge: .bottom) {
-                        VStack(spacing: 20) {
-                            Button("Create") { }
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .buttonStyle(.glassProminent)
-                                .font(.headline)
-                            
-                            Button("Cancel", role: .destructive) { }
-                                .frame(maxWidth: .infinity, alignment: .center)
-                        }
                         
+                        ScrollView(.horizontal) {
+                            HStack(spacing: 19) {
+                                ForEach(availableColors, id: \.self) { color in
+                                    Button {
+                                        selectedColor = color
+                                    } label: {
+                                        Circle()
+                                            .fill(color)
+                                            .frame(width: 24, height: 24)
+                                            .overlay {
+                                                if selectedColor == color {
+                                                    Circle()
+                                                        .fill(Color(.systemBackground))
+                                                        .frame(width: 14, height: 14)
+                                                }
+                                            }
+                                    }
+                                }
+                            }
+                            .padding(.horizontal)
+                        }
+                        .scrollIndicators(.never)
+                        
+                        Spacer(minLength: 0)
+                        
+                        VStack(spacing: 16) {
+                            Button {
+                                // TODO: create list
+                            } label: {
+                                Text("Create List")
+                                    .padding(.vertical, 10)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.glassProminent)
+                            
+                            Button("Cancel", role: .destructive) {
+                                createNewList = false
+                            }
+                        }
+                        .padding(.horizontal)
                     }
                     .navigationTitle("Create New List")
                     .navigationBarTitleDisplayMode(.inline)
