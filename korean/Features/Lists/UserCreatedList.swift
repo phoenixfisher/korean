@@ -14,25 +14,25 @@ struct UserCreatedList: Identifiable {
 
 struct ListIcon: Identifiable {
     let symbol: String = "list.bullet"
-//    let type: ListIconType
     var id: String { symbol }
+//    let type: ListIconType
 //    var id: String { "\(type.rawValue):\(symbol)" }
     
-    static let availableSymbols: [String] = [
-        "character.book.closed",
-        "character.bubble",
-        "character",
-        "textformat.abc",
-        "list.bullet",
-        "list.number",
-        "checkmark.circle",
-        "bookmark",
-        "pencil",
-        "speaker.wave.2",
-        "arrow.trianglehead.2.clockwise.rotate.90",
-        "graduationcap"
-    ]
-    
+//    static let availableSymbols: [String] = [
+//        "character.book.closed",
+//        "character.bubble",
+//        "character",
+//        "textformat.abc",
+//        "list.bullet",
+//        "list.number",
+//        "checkmark.circle",
+//        "bookmark",
+//        "pencil",
+//        "speaker.wave.2",
+//        "arrow.trianglehead.2.clockwise.rotate.90",
+//        "graduationcap"
+//    ]
+//    
 //    static let availableEmojis: [String] = [
 //        "📚", "📖", "📝", "✏️", "💡", "⭐",
 //        "🌱", "🌸", "☀️", "🌙", "☕", "🍜",
