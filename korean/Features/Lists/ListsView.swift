@@ -106,63 +106,62 @@ struct ListsView: View {
                             .glassEffect(.regular.interactive(), in: .capsule)
                             .padding(.horizontal)
                         
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3)) {
-                            ForEach(availableSymbols, id: \.self) { symbol in
-                                Button {
-                                    selectedSymbol = symbol
-                                } label: {
-                                    Image(systemName: symbol)
-                                        .font(.title2)
-                                        .padding(24)
-                                        .background {
-                                            if selectedSymbol == symbol { Color(.systemBackground)
-                                            }
-                                        }
-                                        .cornerRadius(12)
-                                        .foregroundStyle(selectedColor)
-                                }
-                            }
-                        }
-                        
-                        ScrollView(.horizontal) {
-                            HStack(spacing: 19) {
-                                ForEach(availableColors, id: \.self) { color in
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("Icon").padding(.leading).foregroundStyle(.secondary)
+                            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6)) {
+                                ForEach(availableSymbols, id: \.self) { symbol in
                                     Button {
-                                        selectedColor = color
+                                        selectedSymbol = symbol
                                     } label: {
-                                        Circle()
-                                            .fill(color)
-                                            .frame(width: 24, height: 24)
-                                            .overlay {
-                                                if selectedColor == color {
-                                                    Circle()
-                                                        .fill(Color(.systemBackground))
-                                                        .frame(width: 14, height: 14)
+                                        Image(systemName: symbol)
+                                            .font(.headline)
+                                            .frame(maxWidth: .infinity)
+                                            .frame(height: 48)
+                                            .background {
+                                                if selectedSymbol == symbol { Color(.systemBackground)
                                                 }
                                             }
+                                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                                            .foregroundStyle(selectedColor)
                                     }
                                 }
                             }
-                            .padding(.horizontal)
                         }
-                        .scrollIndicators(.never)
+                        .padding(.horizontal)
+                        
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 5)) {
+                            ForEach(availableColors, id: \.self) { color in
+                                Button {
+                                    selectedColor = color
+                                } label: {
+                                    Circle()
+                                        .fill(color)
+                                        .frame(width: 24, height: 24)
+                                        .frame(maxWidth: .infinity)
+                                        .frame(height: 44)
+                                        .contentShape(Rectangle())
+                                        .overlay {
+                                            if selectedColor == color {
+                                                Circle()
+                                                    .fill(Color(.systemBackground))
+                                                    .frame(width: 14, height: 14)
+                                            }
+                                        }
+                                }
+                            }
+                        }
+                        .padding(.horizontal)
                         
                         Spacer(minLength: 0)
                         
-                        VStack(spacing: 16) {
-                            Button {
-                                // TODO: create list
-                            } label: {
-                                Text("Create List")
-                                    .padding(.vertical, 10)
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.glassProminent)
-                            
-                            Button("Cancel", role: .destructive) {
-                                createNewList = false
-                            }
+                        Button {
+                            // TODO: create list
+                        } label: {
+                            Text("Create")
+                                .padding(.vertical, 10)
+                                .frame(maxWidth: .infinity)
                         }
+                        .buttonStyle(.glassProminent)
                         .padding(.horizontal)
                     }
                     .navigationTitle("Create New List")
@@ -173,7 +172,8 @@ struct ListsView: View {
                         }
                     }
                 }
-                .presentationDetents([.medium])
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
             }
         }
     }
