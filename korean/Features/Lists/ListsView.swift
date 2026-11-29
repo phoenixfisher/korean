@@ -34,14 +34,15 @@ struct ListsView: View {
                     NavigationLink {
                         UserListView(list: list)
                     } label: {
-                        HStack {
-                            Image(systemName: "list.bullet")
-                            Text(list.name)
-                            Text(String(list.items.count))
-                                .foregroundStyle(.secondary)
-                                .font(.callout)
+                        Label(list.name, systemImage: "list.bullet")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .swipeActions {
+                        Button(role: .destructive) {
+                            userLists.removeAll { $0.id == list.id }
+                        } label: {
+                            Image(systemName: "trash")
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
