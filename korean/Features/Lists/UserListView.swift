@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct UserListView: View {
-    let list: UserCreatedList
+    let list: UserList
     
     var body: some View {
         List {
@@ -18,7 +18,7 @@ struct UserListView: View {
                 }
             } header: {
                 HStack {
-                    Label(list.name, systemImage: list.icon.symbol)
+                    Label(list.name, systemImage: "list.bullet")
                     Spacer()
                     Text(String(list.items.count))
                 }
