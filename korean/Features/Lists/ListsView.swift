@@ -15,6 +15,10 @@ struct ListsView: View {
     @State private var createNewList: Bool = false
     @State private var newListTitle: String = ""
     
+    @State private var renamingList: Bool = false
+    @State private var renamingListID: UUID?
+    @State private var renamedListTitle: String = ""
+    
     var body: some View {
         NavigationStack {
             List {
@@ -37,6 +41,15 @@ struct ListsView: View {
                         Label(list.name, systemImage: "list.bullet")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .contextMenu {
+                        Button {
+                            renamingListID = list.id
+                            renamedListTitle = list.name
+                            renamingList = true
+                        } label: {
+                            Label("Rename", systemImage: "pencil")
+                        }
+                    }
                     .swipeActions {
                         Button(role: .destructive) {
                             userLists.removeAll { $0.id == list.id }
@@ -45,6 +58,8 @@ struct ListsView: View {
                         }
                     }
                 }
+                .onDelete { userLists.remove(atOffsets: $0) }
+                .onMove { userLists.move(fromOffsets: $0, toOffset: $1) }
             }
             .listStyle(.plain)
             .navigationTitle("Lists")
@@ -59,12 +74,7 @@ struct ListsView: View {
                 }
                 
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("Edit") { }
-                        
-                    } label: {
-                        Image(systemName: "ellipsis")
-                    }
+                    EditButton()
                 }
             }
             .alert("New list", isPresented: $createNewList) {
@@ -86,6 +96,23 @@ struct ListsView: View {
                 }
                 .disabled(newListTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .keyboardShortcut(.defaultAction)
+            }
+            .alert("Rename list", isPresented: $renamingList) {
+                TextField("List name", text: $renamedListTitle)
+                
+                Button("Cancel", role: .cancel) {
+                    renamedListTitle = ""
+                }
+                
+                Button("Rename") {
+                    let title = renamedListTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+                    
+                    guard !title.isEmpty, let list = userLists.firstIndex(where: { $0.id == renamingListID }) else { return }
+                    
+                    userLists[list].name = renamedListTitle
+                    renamingListID = nil
+                    renamedListTitle = ""
+                }
             }
         }
     }

@@ -15,8 +15,6 @@ struct FavoriteListView: View {
             List {
                 Section { } header: {
                     Text("Find all the entries you've marked as a favorite here.")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .foregroundStyle(.primary)
                 }
                 
                 Section {

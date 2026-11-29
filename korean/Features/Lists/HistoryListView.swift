@@ -15,8 +15,6 @@ struct HistoryListView: View {
             List {
                 Section { } header: {
                     Text("Find words that you've already searched up here.")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .foregroundStyle(.primary)
                 }
                 
                 Section {
