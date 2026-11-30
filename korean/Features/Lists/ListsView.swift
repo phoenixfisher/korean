@@ -64,16 +64,16 @@ struct ListsView: View {
         .navigationTitle("Lists")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem {
+            ToolbarItem(placement: .topBarLeading) {
+                EditButton()
+            }
+            
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     createNewList = true
                 } label: {
                     Image(systemName: "plus")
                 }
-            }
-            
-            ToolbarItem(placement: .topBarTrailing) {
-                EditButton()
             }
         }
         .alert("New list", isPresented: $createNewList) {
