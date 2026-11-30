@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct FavoriteListView: View {
-    var favorites: [DictionaryEntry] = []
+    var favorites: [DictionaryEntrySummary] = []
     
     var body: some View {
         List {

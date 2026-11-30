@@ -36,7 +36,7 @@ struct DictionarySense: Identifiable {
     let examples: [Example]
 }
 
-struct Example: Identifiable {
+struct Example: Identifiable, Hashable {
     let id: Int64
     let korean: String
     let english: String?

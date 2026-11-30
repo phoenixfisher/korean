@@ -9,7 +9,7 @@ import SwiftUI
 
 struct SearchView: View {
     @State private var searchText = ""
-    @State private var results: [DictionaryEntry] = []
+    @State private var results: [DictionaryEntrySummary] = []
     @State private var errorMessage: String?
     @State private var isSearching = false
 

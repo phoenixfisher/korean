@@ -10,5 +10,5 @@ import Foundation
 struct UserList: Identifiable {
     let id = UUID()
     var name: String
-    var items: [DictionaryEntry]
+    var items: [DictionaryEntrySummary]
 }

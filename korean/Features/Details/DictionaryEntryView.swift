@@ -31,21 +31,9 @@ struct DictionaryEntryView: View {
             
             if !word.senses.isEmpty {
                 Section("EXAMPLES") {
-                    ForEach(word.senses) { example in
-                        ExampleRow(example: example)
-                    }
-                    
-                    if word.examples.count > 5 {
-                        Button { } label: {
-                            HStack {
-                                Text("More...")
-                                
-                                Spacer()
-                                
-                                Text("Showing 1 of \(word.examples.count)")
-                                    .font(.callout)
-                                    .foregroundStyle(Color.secondary)
-                            }
+                    ForEach(word.senses) { sense in
+                        ForEach(sense.examples, id: \.self) { example in
+                            ExampleRow(example: example)
                         }
                     }
                 }
@@ -91,9 +79,11 @@ struct DictionaryEntryView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(example.korean)
             
-            Text(example.english)
-                .font(.callout)
-                .foregroundStyle(Color.secondary)
+            if let english = example.english, !english.isEmpty {
+                Text(english)
+                    .font(.callout)
+                    .foregroundStyle(Color.secondary)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -105,27 +95,30 @@ struct DictionaryEntryView: View {
             word: DictionaryEntry(
                 id: 1,
                 lemma: "한국어",
-                englishLemma: "Korean",
-                englishDefinition: "the Korean language",
-                includedHanja: [
-                    HanjaEntry(
+                partOfSpeech: "명사",
+                vocabularyLevel: nil,
+                origin: "韓國語",
+                pronunciation: "한ː구거",
+                audioURL: nil,
+                senses: [
+                    DictionarySense(
                         id: 1,
-                        character:  "学",
-                        englishDefinition: "to learn"
-                    ),
-                    HanjaEntry(
-                        id: 2,
-                        character:  "校",
-                        englishDefinition: "to teach"
+                        number: 1,
+                        englishLemma: "Korean language",
+                        koreanDefinition: "한국인이 사용하는 언어.",
+                        englishDefinition: "The language used by Korean people.",
+                        examples: [
+                            Example(
+                                id: 1,
+                                korean: "제가 한국어를 배우고 있습니다.",
+                                english: "I am learning Korean."
+                            )
+                        ]
                     )
                 ],
-                examples: [
-                    Example(
-                        id: 1,
-                        korean: "제가 한국어를 배우고 있습니다",
-                        english: "I am learning Korean"
-                    )
-                ]
+                hanja: [],
+                wordForms: nil,
+                note: nil
             )
         )
     }

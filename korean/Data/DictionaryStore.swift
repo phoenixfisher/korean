@@ -15,6 +15,7 @@ actor DictionaryStore {
         case couldNotBePrepared(String)
         case couldNotBind(String)
         case couldNotRead(String)
+        case entryNotFound(Int64)
         
         var errorDescription: String? {
             switch self {
@@ -23,6 +24,7 @@ actor DictionaryStore {
             case .couldNotBePrepared(let message): "The dictionary search could not be prepared: \(message)."
             case .couldNotBind(let message): "The dictionary search values could not be bound: \(message)."
             case .couldNotRead(let message): "The dictionary search failed: \(message)."
+            case .entryNotFound(let id): "The dictionary entry \(id) could not be found."
             }
         }
     }
@@ -88,7 +90,7 @@ actor DictionaryStore {
                 CASE WHEN e.lemma = ?2 THEN 0 ELSE 1 END,
                 e.lemma
             LIMIT ?3
-        """
+            """
         
         var statement: OpaquePointer?
         
@@ -152,6 +154,69 @@ actor DictionaryStore {
                 throw StoreError.couldNotRead(String(cString: sqlite3_errmsg(db)))
                 
             }
+        }
+    }
+    
+    // More specific database query retrieving individual entries
+    func entry(id: Int64) throws -> DictionaryEntry {
+        let db = try openDatabase()
+        defer { sqlite3_close_v2(db) }
+        
+        let sql = """
+            SELECT
+                id,
+                lemma,
+                part_of_speech,
+                vocabulary_level,
+                origin,
+                pronunciation,
+                audio_url
+            FROM entries
+            WHERE id = ?1
+            LIMIT 1
+            """
+        
+        var statement: OpaquePointer?
+        
+        let prepareResult = sqlite3_prepare_v2(db, sql, -1, &statement, nil)
+        
+        guard prepareResult == SQLITE_OK, let statement else {
+            throw StoreError.couldNotBePrepared(String(cString: sqlite3_errmsg(db)))
+        }
+        
+        defer { sqlite3_finalize(statement) }
+        
+        let bindResult = sqlite3_bind_int64(statement, 1, id)
+        
+        guard bindResult == SQLITE_OK else {
+            throw StoreError.couldNotBind(String(cString: sqlite3_errmsg(db)))
+        }
+        
+        switch sqlite3_step(statement) {
+        case SQLITE_ROW:
+            guard let lemma = string(from: statement, column: 1) else {
+                throw StoreError.couldNotRead("Entry \(id) was missing its lemma.")
+            }
+            
+            return DictionaryEntry(
+                id: sqlite3_column_int64(statement, 0),
+                lemma: lemma,
+                partOfSpeech: string(from: statement, column: 2),
+                vocabularyLevel: string(from: statement, column: 3),
+                origin: string(from: statement, column: 4),
+                pronunciation: string(from: statement, column: 5),
+                audioURL: string(from: statement, column: 6),
+                senses: [],
+                hanja: [],
+                wordForms: nil,
+                note: nil
+            )
+            
+        case SQLITE_DONE:
+            throw StoreError.entryNotFound(id)
+            
+        default:
+            throw StoreError.couldNotRead(String(cString: sqlite3_errmsg(db)))
         }
     }
     
