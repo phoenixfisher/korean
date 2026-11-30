@@ -4,19 +4,27 @@ struct ContentView: View {
     var body: some View {
         TabView {
             Tab("Search", systemImage: "magnifyingglass") {
-                SearchView()
+                NavigationStack {
+                    SearchView()
+                }
             }
             
             Tab("Study", systemImage: "chart.xyaxis.line") {
-                StudyView()
+                NavigationStack {
+                    StudyView()
+                }
             }
             
             Tab("Lists", systemImage: "list.bullet") {
-                ListsView()
+                NavigationStack {
+                    ListsView()
+                }
             }
             
             Tab("Reference", systemImage: "books.vertical") {
-                ReferenceView()
+                NavigationStack {
+                    ReferenceView()
+                }
             }
         }
     }

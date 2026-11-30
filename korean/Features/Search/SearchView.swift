@@ -16,70 +16,61 @@ struct SearchView: View {
     private let dictionary = DictionaryStore()
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Group {
-                    if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-    //                    VStack(spacing: 20) {
-                            ZStack {
-                                Text("Beta")
-                                    .font(.system(size: 90, weight: .bold))
-                                    .opacity(0.05)
-                                    .italic()
-                                
-                                VStack(spacing: -6) {
-                                    Text("The")
-                                        .font(.caption2)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                    
-                                    Text("Korean")
-                                        .font(.title)
-                                    
-                                    Text("App")
-                                        .font(.caption2)
-                                        .frame(maxWidth: .infinity, alignment: .trailing)
-                                }
-                                .fontWeight(.bold)
-                                .foregroundStyle(Color.accent)
-                                .fixedSize(horizontal: true, vertical: false)
-                            }
-                             
-                            // Old version indicator
-    //                        Text("Beta 1.0")
-    //                            .font(.caption)
-    //                            .italic()
-    //                    }
-                    } else if isSearching {
-                        ProgressView("Searching…")
-                    } else if let errorMessage {
-                        ContentUnavailableView(
-                            "Dictionary Unavailable",
-                            systemImage: "exclamationmark.triangle",
-                            description: Text(errorMessage)
-                        )
-                    } else if results.isEmpty {
-                        ContentUnavailableView.search(text: searchText)
-                    } else {
-                        // Dictionary result list
-                        List(results) { entry in
-                            NavigationLink {
-                                DictionaryEntryView(word: entry)
-                            } label: {
-                                EntryNavLabelView(entry: entry)
-                            }
+        ZStack {
+            Group {
+                if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    ZStack {
+                        Text("Beta")
+                            .font(.system(size: 90, weight: .bold))
+                            .opacity(0.05)
+                            .italic()
+                        
+                        VStack(spacing: -6) {
+                            Text("The")
+                                .font(.caption2)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            
+                            Text("Korean")
+                                .font(.title)
+                            
+                            Text("App")
+                                .font(.caption2)
+                                .frame(maxWidth: .infinity, alignment: .trailing)
                         }
-                        .listStyle(.plain)
+                        .fontWeight(.bold)
+                        .foregroundStyle(Color.accent)
+                        .fixedSize(horizontal: true, vertical: false)
                     }
+                } else if isSearching {
+                    ProgressView("Searching…")
+                } else if let errorMessage {
+                    ContentUnavailableView(
+                        "Dictionary Unavailable",
+                        systemImage: "exclamationmark.triangle",
+                        description: Text(errorMessage)
+                    )
+                } else if results.isEmpty {
+                    ContentUnavailableView.search(text: searchText)
+                } else {
+                    // Dictionary result list
+                    List(results) { entry in
+                        NavigationLink {
+                            DictionaryEntryView(word: entry)
+                        } label: {
+                            EntryNavLabelView(entry: entry)
+                        }
+                    }
+                    .listStyle(.plain)
                 }
             }
-            .frame(maxHeight: .infinity)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                GlassSearchBar(text: $searchText, placeholder: "Search Korean or English")
-                    .padding(.horizontal)
-            }
-            .task(id: searchText) {
-                await search()
-            }
+        }
+        .frame(maxHeight: .infinity)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            GlassSearchBar(text: $searchText, placeholder: "Search Korean or English")
+                .padding(.horizontal)
+        }
+        .task(id: searchText) {
+            await search()
         }
     }
 

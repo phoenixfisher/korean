@@ -13,13 +13,8 @@ struct DictionaryEntryView: View {
     var body: some View {
         List {
             Section {
-                GeneralInfoRow(type: "Romanization", info: "han-guk-eo")
-                GeneralInfoRow(type: "Pronuncation", info: "항구거")
-            } header: {
-                Text(word.lemma)
-                    .font(.largeTitle)
-                    .foregroundStyle(Color.primary)
-                    .fontWeight(.bold)
+                GeneralInfoRow(type: "Romanization", info: "NA")
+                GeneralInfoRow(type: "Pronuncation", info: "NA")
             }
             
             Section("TRANSLATION") {
@@ -61,7 +56,6 @@ struct DictionaryEntryView: View {
         }
         .listStyle(.grouped)
         .navigationTitle(word.lemma)
-        .navigationBarTitleDisplayMode(.inline)
     }
     
     private func GeneralInfoRow(type: String, info: String) -> some View {
@@ -104,31 +98,33 @@ struct DictionaryEntryView: View {
 }
 
 #Preview {
-    DictionaryEntryView(
-        word: DictionaryEntry(
-            id: 1,
-            lemma: "한국어",
-            englishLemma: "Korean",
-            englishDefinition: "the Korean language",
-            includedHanja: [
-                HanjaEntry(
-                    id: 1,
-                    character:  "学",
-                    englishDefinition: "to learn"
-                ),
-                HanjaEntry(
-                    id: 2,
-                    character:  "校",
-                    englishDefinition: "to teach"
-                )
-            ],
-            examples: [
-                Example(
-                    id: 1,
-                    korean: "제가 한국어를 배우고 있습니다",
-                    english: "I am learning Korean"
-                )
-            ]
+    NavigationStack {
+        DictionaryEntryView(
+            word: DictionaryEntry(
+                id: 1,
+                lemma: "한국어",
+                englishLemma: "Korean",
+                englishDefinition: "the Korean language",
+                includedHanja: [
+                    HanjaEntry(
+                        id: 1,
+                        character:  "学",
+                        englishDefinition: "to learn"
+                    ),
+                    HanjaEntry(
+                        id: 2,
+                        character:  "校",
+                        englishDefinition: "to teach"
+                    )
+                ],
+                examples: [
+                    Example(
+                        id: 1,
+                        korean: "제가 한국어를 배우고 있습니다",
+                        english: "I am learning Korean"
+                    )
+                ]
+            )
         )
-    )
+    }
 }
