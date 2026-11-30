@@ -18,32 +18,34 @@ struct DictionaryEntryView: View {
             }
             
             Section("TRANSLATION") {
-                Text(word.englishDefinition)
+                Text(word.lemma)
             }
             
-            if !word.includedHanja.isEmpty {
+            if !word.hanja.isEmpty {
                 Section("HANJA IN THIS WORD") {
-                    ForEach(word.includedHanja) { hanja in
+                    ForEach(word.hanja) { hanja in
                         HanjaRow(hanja: hanja)
                     }
                 }
             }
             
-            if !word.examples.isEmpty {
+            if !word.senses.isEmpty {
                 Section("EXAMPLES") {
-                    ForEach(word.examples) { example in
+                    ForEach(word.senses) { example in
                         ExampleRow(example: example)
                     }
                     
-                    Button { } label: {
-                        HStack {
-                            Text("More...")
-                            
-                            Spacer()
-                            
-                            Text("Showing 1 of \(word.examples.count)")
-                                .font(.callout)
-                                .foregroundStyle(Color.secondary)
+                    if word.examples.count > 5 {
+                        Button { } label: {
+                            HStack {
+                                Text("More...")
+                                
+                                Spacer()
+                                
+                                Text("Showing 1 of \(word.examples.count)")
+                                    .font(.callout)
+                                    .foregroundStyle(Color.secondary)
+                            }
                         }
                     }
                 }

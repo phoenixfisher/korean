@@ -1,159 +1,172 @@
+//
+//  DictionaryStore.swift
+//  korean
+//
+//  Created by Phoenix Fisher on 11/30/26.
+//
+
 import Foundation
 import SQLite3
-
-struct DictionaryEntry: Identifiable, Sendable {
-    let id: Int64
-    let lemma: String
-    let englishLemma: String?
-    let englishDefinition: String
-    let includedHanja: [HanjaEntry]
-    let examples: [Example]
-}
-
-struct Example: Identifiable {
-    let id: Int64
-    let korean: String
-    let english: String
-}
-
-struct HanjaEntry: Identifiable {
-    let id: Int64
-    let character: String
-    let englishDefinition: String
-}
 
 actor DictionaryStore {
     enum StoreError: LocalizedError {
         case missingDatabase
         case couldNotOpen(String)
-        case couldNotPrepare(String)
+        case couldNotBePrepared(String)
+        case couldNotBind(String)
         case couldNotRead(String)
-
+        
         var errorDescription: String? {
             switch self {
-            case .missingDatabase:
-                "The dictionary database is missing from the app bundle."
-            case .couldNotOpen(let message):
-                "The dictionary could not be opened: \(message)"
-            case .couldNotPrepare(let message):
-                "The dictionary search could not be prepared: \(message)"
-            case .couldNotRead(let message):
-                "The dictionary search failed: \(message)"
+            case .missingDatabase: "The dictionary database is missing."
+            case .couldNotOpen(let message): "The dictionary could not be opened: \(message)."
+            case .couldNotBePrepared(let message): "The dictionary search could not be prepared: \(message)."
+            case .couldNotBind(let message): "The dictionary search values could not be bound: \(message)."
+            case .couldNotRead(let message): "The dictionary search failed: \(message)."
             }
         }
     }
-
-    func search(for query: String, limit: Int = 100) throws -> [DictionaryEntry] {
-        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedQuery.isEmpty else {
-            return []
-        }
-
-        guard let databaseURL = Bundle.main.url(
-            forResource: "KoreanDictionary",
-            withExtension: "sqlite"
-        ) else {
-            throw StoreError.missingDatabase
-        }
-
-        var database: OpaquePointer?
-        let openResult = sqlite3_open_v2(
-            databaseURL.path,
-            &database,
+    
+    private func openDatabase() throws -> OpaquePointer {
+        guard let dbURL = Bundle.main.url(forResource: "KoreanDictionary", withExtension: "sqlite") else { throw StoreError.missingDatabase }
+        
+        var db: OpaquePointer?
+        
+        let result = sqlite3_open_v2(
+            dbURL.path,
+            &db,
             SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX,
             nil
         )
-
-        guard openResult == SQLITE_OK, let database else {
-            let message = database.map { String(cString: sqlite3_errmsg($0)) }
-                ?? "Unknown SQLite error"
-            if let database {
-                sqlite3_close_v2(database)
+        
+        guard result == SQLITE_OK, let db else {
+            let message = db.map {
+                String(cString: sqlite3_errmsg($0))
+            } ?? "Unknown SQLite error"
+            
+            if let db {
+                sqlite3_close_v2(db)
             }
+            
             throw StoreError.couldNotOpen(message)
         }
-        defer {
-            sqlite3_close_v2(database)
-        }
-
-        sqlite3_exec(database, "PRAGMA query_only = ON", nil, nil, nil)
-
+        
+        return db
+    }
+    
+    // General search returning lightweight result list
+    func search(for query: String, limit: Int = 100) throws -> [DictionaryEntrySummary] {
+        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedQuery.isEmpty, limit > 0 else { return [] }
+        
+        let db = try openDatabase()
+        defer { sqlite3_close_v2(db) }
+        
         let sql = """
             SELECT
-                s.id,
+                e.id,
                 e.lemma,
-                s.english_lemma,
-                s.english_definition
+                (
+                    SELECT s.english_lemma
+                    FROM english_senses AS s
+                    WHERE s.entry_id = e.id
+                      AND s.english_lemma IS NOT NULL
+                      AND trim(s.english_lemma) <> ''
+                    ORDER BY s.sense_number
+                    LIMIT 1
+                ) AS english_lemma
             FROM entries AS e
-            JOIN english_senses AS s ON s.entry_id = e.id
-            WHERE s.english_definition IS NOT NULL
-              AND trim(s.english_definition) <> ''
-              AND e.lemma LIKE ?1 ESCAPE '\\'
+            WHERE e.lemma LIKE ?1 ESCAPE '\\'
+              AND EXISTS (
+                  SELECT 1
+                  FROM english_senses AS s
+                  WHERE s.entry_id = e.id
+                    AND s.english_lemma IS NOT NULL
+                    AND trim(s.english_lemma) <> ''
+              )
             ORDER BY
                 CASE WHEN e.lemma = ?2 THEN 0 ELSE 1 END,
-                e.lemma,
-                s.sense_number
+                e.lemma
             LIMIT ?3
-            """
-
+        """
+        
         var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(database, sql, -1, &statement, nil) == SQLITE_OK,
-              let statement else {
-            throw StoreError.couldNotPrepare(String(cString: sqlite3_errmsg(database)))
+        
+        let prepareResult = sqlite3_prepare_v2(db, sql, -1, &statement, nil)
+        
+        guard prepareResult == SQLITE_OK, let statement else {
+            let message = String(cString: sqlite3_errmsg(db))
+            
+            if let statement {
+                sqlite3_finalize(statement)
+            }
+            
+            throw StoreError.couldNotBePrepared(message)
         }
-        defer {
-            sqlite3_finalize(statement)
-        }
-
+        
+        defer { sqlite3_finalize(statement) }
+        
         let prefixPattern = escapedLikePattern(trimmedQuery) + "%"
         let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
-
-        guard prefixPattern.withCString({
-            sqlite3_bind_text(statement, 1, $0, -1, transient)
-        }) == SQLITE_OK,
-        trimmedQuery.withCString({
-            sqlite3_bind_text(statement, 2, $0, -1, transient)
-        }) == SQLITE_OK,
-        sqlite3_bind_int(statement, 3, Int32(limit)) == SQLITE_OK else {
-            throw StoreError.couldNotPrepare(String(cString: sqlite3_errmsg(database)))
+        
+        let prefixResult = prefixPattern.withCString { pointer in
+            sqlite3_bind_text(statement, 1, pointer, -1, transient)
         }
-
-        var entries: [DictionaryEntry] = []
-
+        
+        let exactResult = trimmedQuery.withCString { pointer in
+            sqlite3_bind_text(statement, 2, pointer, -1, transient)
+        }
+        
+        let limitResult = sqlite3_bind_int64(statement, 3, Int64(limit))
+        
+        guard
+            prefixResult == SQLITE_OK,
+            exactResult == SQLITE_OK,
+            limitResult == SQLITE_OK else {
+            throw StoreError.couldNotBind(String(cString: sqlite3_errmsg(db)))
+        }
+        
+        var entries: [DictionaryEntrySummary] = []
+        
         while true {
-            switch sqlite3_step(statement) {
+            let stepResult = sqlite3_step(statement)
+            
+            switch stepResult {
             case SQLITE_ROW:
-                entries.append(
-                    DictionaryEntry(
-                        id: sqlite3_column_int64(statement, 0),
-                        lemma: string(from: statement, column: 1) ?? "",
-                        englishLemma: string(from: statement, column: 2),
-                        englishDefinition: string(from: statement, column: 3) ?? "",
-                        includedHanja: [],
-                        examples: []
-                    )
+                guard let lemma = string(from: statement, column: 1) else {
+                    throw StoreError.couldNotRead("A dictionary entry was missing its lemma.")
+                }
+                
+                let entry = DictionaryEntrySummary(
+                    id: sqlite3_column_int64(statement, 0),
+                    lemma: lemma,
+                    englishLemma: string(from: statement, column: 2)
                 )
+                
+                entries.append(entry)
+                
             case SQLITE_DONE:
                 return entries
+                
             default:
-                throw StoreError.couldNotRead(String(cString: sqlite3_errmsg(database)))
+                throw StoreError.couldNotRead(String(cString: sqlite3_errmsg(db)))
+                
             }
         }
     }
-
-    private func string(from statement: OpaquePointer, column: Int32) -> String? {
-        guard sqlite3_column_type(statement, column) != SQLITE_NULL,
-              let text = sqlite3_column_text(statement, column) else {
-            return nil
-        }
-
-        return String(cString: text)
-    }
-
+    
     private func escapedLikePattern(_ value: String) -> String {
         value
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "%", with: "\\%")
             .replacingOccurrences(of: "_", with: "\\_")
+    }
+    
+    private func string(from statement: OpaquePointer, column: Int32) -> String? {
+        guard sqlite3_column_type(statement, column) != SQLITE_NULL, let text = sqlite3_column_text(statement, column) else {
+            return nil
+        }
+        
+        return String(cString: text)
     }
 }
