@@ -55,7 +55,7 @@ struct SearchView: View {
                     // Dictionary result list
                     List(results) { entry in
                         NavigationLink {
-                            DictionaryEntryView(word: entry)
+                            DictionaryEntryView(summary: entry)
                         } label: {
                             EntryNavLabelView(entry: entry)
                         }

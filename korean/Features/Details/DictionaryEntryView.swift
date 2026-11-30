@@ -8,44 +8,77 @@
 import SwiftUI
 
 struct DictionaryEntryView: View {
-    let word: DictionaryEntry
+    let summary: DictionaryEntrySummary
+    
+    @State private var entry: DictionaryEntry?
+    @State private var errorMessage: String?
+    
+    private let dictionary = DictionaryStore()
     
     var body: some View {
-        List {
-            Section {
-                GeneralInfoRow(type: "Romanization", info: "NA")
-                GeneralInfoRow(type: "Pronuncation", info: "NA")
-            }
-            
-            Section("TRANSLATION") {
-                Text(word.lemma)
-            }
-            
-            if !word.hanja.isEmpty {
-                Section("HANJA IN THIS WORD") {
-                    ForEach(word.hanja) { hanja in
-                        HanjaRow(hanja: hanja)
+        Group {
+            if let entry {
+                List {
+                    Section {
+                        GeneralInfoRow(type: "Romanization", info: "NA")
+                        GeneralInfoRow(type: "Pronuncation", info: "NA")
                     }
-                }
-            }
-            
-            if !word.senses.isEmpty {
-                Section("EXAMPLES") {
-                    ForEach(word.senses) { sense in
-                        ForEach(sense.examples, id: \.self) { example in
-                            ExampleRow(example: example)
+                    
+                    Section("TRANSLATION") {
+                        Text(summary.englishLemma ?? "Translation unavailable")
+                    }
+                    
+                    if !entry.hanja.isEmpty {
+                        Section("HANJA IN THIS WORD") {
+                            ForEach(entry.hanja) { hanja in
+                                HanjaRow(hanja: hanja)
+                            }
                         }
                     }
+                    
+                    if !entry.senses.isEmpty {
+                        Section("EXAMPLES") {
+                            ForEach(entry.senses) { sense in
+                                ForEach(sense.examples, id: \.self) { example in
+                                    ExampleRow(example: example)
+                                }
+                            }
+                        }
+                    }
+                    
+                    Section("NOTE") {
+                        Button("Add a note") { }
+                        Button("Send feedback") { }
+                    }
                 }
-            }
-            
-            Section("NOTE") {
-                Button("Add a note") { }
-                Button("Send feedback") { }
+                .listStyle(.grouped)
+                .navigationTitle(entry.lemma)
+            } else if let errorMessage {
+                ContentUnavailableView(
+                    "Entry unavailable",
+                    systemImage: "exclamationmark.triangle",
+                    description: Text(errorMessage)
+                )
+            } else {
+                ProgressView()
             }
         }
-        .listStyle(.grouped)
-        .navigationTitle(word.lemma)
+        .navigationTitle(summary.lemma)
+        .task(id: summary.id) {
+            await loadEntry()
+        }
+    }
+    
+    private func loadEntry() async {
+        do {
+            let loadedEntry = try await dictionary.entry(id: summary.id)
+            try Task.checkCancellation()
+            entry = loadedEntry
+        } catch is CancellationError {
+            return
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
     
     private func GeneralInfoRow(type: String, info: String) -> some View {
@@ -92,33 +125,10 @@ struct DictionaryEntryView: View {
 #Preview {
     NavigationStack {
         DictionaryEntryView(
-            word: DictionaryEntry(
-                id: 1,
+            summary: DictionaryEntrySummary(
+                id: 53050,
                 lemma: "한국어",
-                partOfSpeech: "명사",
-                vocabularyLevel: nil,
-                origin: "韓國語",
-                pronunciation: "한ː구거",
-                audioURL: nil,
-                senses: [
-                    DictionarySense(
-                        id: 1,
-                        number: 1,
-                        englishLemma: "Korean language",
-                        koreanDefinition: "한국인이 사용하는 언어.",
-                        englishDefinition: "The language used by Korean people.",
-                        examples: [
-                            Example(
-                                id: 1,
-                                korean: "제가 한국어를 배우고 있습니다.",
-                                english: "I am learning Korean."
-                            )
-                        ]
-                    )
-                ],
-                hanja: [],
-                wordForms: nil,
-                note: nil
+                englishLemma: "Korean language"
             )
         )
     }
