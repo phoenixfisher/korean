@@ -206,6 +206,7 @@ actor DictionaryStore {
             let audioURL = string(from: statement, column: 6)
             
             let senses = try senses(for: entryID, in: db)
+            let hanja = try hanja(for: entryID, in: db)
             
             return DictionaryEntry(
                 id: entryID,
@@ -216,7 +217,7 @@ actor DictionaryStore {
                 pronunciation: pronunciation,
                 audioURL: audioURL,
                 senses: senses,
-                hanja: [],
+                hanja: hanja,
                 wordForms: nil,
                 note: nil
             )
@@ -351,6 +352,74 @@ actor DictionaryStore {
                 
             case SQLITE_DONE:
                 return examples
+                
+            default:
+                throw StoreError.couldNotRead(String(cString: sqlite3_errmsg(db)))
+            }
+        }
+    }
+    
+    private func hanja(for entryID: Int64, in db: OpaquePointer) throws -> [HanjaEntry] {
+        let sql = """
+            SELECT
+                eh.origin_position,
+                eh.hanja,
+                hc.reading,
+                hc.korean_huneum,
+                hc.english_definition
+            FROM entry_hanja AS eh
+            JOIN hanja_cards as hc
+              ON hc.hanja = eh.hanja
+            WHERE eh.entry_id = ?1
+            ORDER BY eh.origin_position
+            """
+        
+        var statement: OpaquePointer?
+        
+        let prepareResult = sqlite3_prepare_v2(db, sql, -1, &statement, nil)
+        
+        guard prepareResult == SQLITE_OK, let statement else {
+            if let statement {
+                sqlite3_finalize(statement)
+            }
+            
+            throw StoreError.couldNotBePrepared(String(cString: sqlite3_errmsg(db)))
+        }
+        
+        defer { sqlite3_finalize(statement) }
+        
+        let bindResult = sqlite3_bind_int64(statement, 1, entryID)
+        
+        guard bindResult == SQLITE_OK else {
+            throw StoreError.couldNotBind(String(cString: sqlite3_errmsg(db)))
+        }
+        
+        var hanja: [HanjaEntry] = []
+        
+        while true {
+            switch sqlite3_step(statement) {
+            case SQLITE_ROW:
+                guard
+                    let character = string(from: statement, column: 1),
+                    let reading = string(from: statement, column: 2),
+                    let koreanHuneum = string(from: statement, column: 3) else {
+                    throw StoreError.couldNotRead("A Hanja entry was missing required information.")
+                }
+                
+                let englishDefinition = string(from: statement, column: 4)
+                
+                hanja.append(
+                    HanjaEntry(
+                        id: sqlite3_column_int64(statement, 0),
+                        character: character,
+                        reading: reading,
+                        koreanHuneum: koreanHuneum,
+                        englishDefinition: englishDefinition
+                    )
+                )
+                
+            case SQLITE_DONE:
+                return hanja
                 
             default:
                 throw StoreError.couldNotRead(String(cString: sqlite3_errmsg(db)))

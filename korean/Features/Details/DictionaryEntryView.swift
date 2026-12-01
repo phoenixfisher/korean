@@ -102,7 +102,7 @@ struct DictionaryEntryView: View {
                 Text(hanja.character)
                     .foregroundStyle(Color.secondary)
                 
-                Text(hanja.englishDefinition)
+                Text(hanja.englishDefinition ?? "English definition unavailable")
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }

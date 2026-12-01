@@ -45,5 +45,7 @@ struct Example: Identifiable, Hashable {
 struct HanjaEntry: Identifiable {
     let id: Int64
     let character: String
-    let englishDefinition: String
+    let reading: String
+    let koreanHuneum: String
+    let englishDefinition: String?
 }
