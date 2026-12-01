@@ -22,7 +22,7 @@ struct DictionaryEntryView: View {
                     Section {
 //                        GeneralInfoRow(type: "Romanization", info: "NA")
                         if let pronunciation = entry.pronunciation {
-                            GeneralInfoRow(type: "Pronuncation", info: pronunciation)
+                            GeneralInfoRow(type: "Pronunciation", info: pronunciation)
                         }
                     } header: {
                         HStack {
@@ -50,28 +50,6 @@ struct DictionaryEntryView: View {
                         .foregroundStyle(.primary)
                     }
                     
-                    if !entry.senses.isEmpty {
-                        Section("DEFINITIONS") {
-                            ForEach(entry.senses) { sense in
-                                VStack(alignment: .leading) {
-                                    if let englishLemma = sense.englishLemma {
-                                        Text(englishLemma)
-                                            .font(.headline)
-                                    }
-                                    
-                                    if let englishDefinition = sense.englishDefinition {
-                                        Text(englishDefinition)
-                                    }
-                                    
-                                    Text(sense.koreanDefinition)
-                                        .font(.callout)
-                                        .foregroundStyle(.secondary)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                        }
-                    }
-                    
                     if !entry.hanja.isEmpty {
                         Section("HANJA IN THIS WORD") {
                             ForEach(entry.hanja) { hanja in
@@ -81,12 +59,11 @@ struct DictionaryEntryView: View {
                     }
                     
                     if !entry.senses.isEmpty {
-                        Section("EXAMPLES") {
-                            ForEach(entry.senses) { sense in
-                                ForEach(sense.examples) { example in
-                                    ExampleRow(example: example)
-                                }
-                            }
+                        ForEach(entry.senses) { sense in
+                            DictionarySenseSection(
+                                sense: sense,
+                                showsSenseNumber: entry.senses.count > 1
+                            )
                         }
                     }
                     
@@ -163,6 +140,85 @@ struct DictionaryEntryView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct DictionarySenseSection: View {
+    let sense: DictionarySense
+    let showsSenseNumber: Bool
+
+    @State private var exampleLimit = 5
+    
+    private var validExamples: [Example] {
+        sense.examples.filter { example in
+            !example.korean
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .isEmpty
+        }
+    }
+
+    private var shownExampleCount: Int {
+        min(exampleLimit, validExamples.count)
+    }
+
+    var body: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 6) {
+                if let englishLemma = sense.englishLemma {
+                    Text(englishLemma)
+                        .font(.headline)
+                }
+
+                if let englishDefinition = sense.englishDefinition {
+                    Text(englishDefinition)
+                }
+
+                Text(sense.koreanDefinition)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            ForEach(validExamples.prefix(shownExampleCount)) { example in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(example.korean)
+
+                    if let english = example.english,
+                       !english.isEmpty {
+                        Text(english)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            if !validExamples.isEmpty {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        exampleLimit += 5
+                    }
+                } label: {
+                    HStack {
+                        if shownExampleCount < validExamples.count {
+                            Text("More...")
+                        }
+
+                        Spacer()
+
+                        Text("\(shownExampleCount) of \(validExamples.count)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        } header: {
+            if showsSenseNumber {
+                Text("DEFINITION \(sense.number)")
+            } else {
+                Text("DEFINITION")
+            }
+        }
     }
 }
 
