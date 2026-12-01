@@ -198,15 +198,24 @@ actor DictionaryStore {
                 throw StoreError.couldNotRead("Entry \(id) was missing its lemma.")
             }
             
+            let entryID = sqlite3_column_int64(statement, 0)
+            let partOfSpeech = string(from: statement, column: 2)
+            let vocabularyLevel = string(from: statement, column: 3)
+            let origin = string(from: statement, column: 4)
+            let pronunciation = string(from: statement, column: 5)
+            let audioURL = string(from: statement, column: 6)
+            
+            let senses = try senses(for: entryID, in: db)
+            
             return DictionaryEntry(
-                id: sqlite3_column_int64(statement, 0),
+                id: entryID,
                 lemma: lemma,
-                partOfSpeech: string(from: statement, column: 2),
-                vocabularyLevel: string(from: statement, column: 3),
-                origin: string(from: statement, column: 4),
-                pronunciation: string(from: statement, column: 5),
-                audioURL: string(from: statement, column: 6),
-                senses: [],
+                partOfSpeech: partOfSpeech,
+                vocabularyLevel: vocabularyLevel,
+                origin: origin,
+                pronunciation: pronunciation,
+                audioURL: audioURL,
+                senses: senses,
                 hanja: [],
                 wordForms: nil,
                 note: nil
@@ -217,6 +226,135 @@ actor DictionaryStore {
             
         default:
             throw StoreError.couldNotRead(String(cString: sqlite3_errmsg(db)))
+        }
+    }
+    
+    // MARK: Helpers
+    
+    private func senses(for entryID: Int64, in db: OpaquePointer) throws -> [DictionarySense] {
+        let sql = """
+            SELECT
+                id,
+                sense_number,
+                korean_definition,
+                english_lemma,
+                english_definition
+            FROM english_senses
+            WHERE entry_id = ?1
+            ORDER BY sense_number, id
+            """
+        
+        var statement: OpaquePointer?
+        
+        let prepareResult = sqlite3_prepare_v2(db, sql, -1, &statement, nil)
+        
+        guard prepareResult == SQLITE_OK, let statement else {
+            if let statement {
+                sqlite3_finalize(statement)
+            }
+            
+            throw StoreError.couldNotBePrepared(String(cString: sqlite3_errmsg(db)))
+        }
+        
+        defer { sqlite3_finalize(statement) }
+        
+        let bindResult = sqlite3_bind_int64(statement, 1, entryID)
+        
+        guard bindResult == SQLITE_OK else {
+            throw StoreError.couldNotBind(String(cString: sqlite3_errmsg(db)))
+        }
+        
+        var senses: [DictionarySense] = []
+        
+        while true {
+            switch sqlite3_step(statement) {
+            case SQLITE_ROW:
+                guard let koreanDefinition = string(from: statement, column: 2) else {
+                    throw StoreError.couldNotRead("A sense was missing its korean definition.")
+                }
+                
+                let senseID = sqlite3_column_int64(statement, 0)
+                let senseNumber = sqlite3_column_int64(statement, 1)
+                let englishLemma = string(from: statement, column: 3)
+                let englishDefinition = string(from: statement, column: 4)
+                
+                let senseExamples = try examples(for: entryID, senseNumber: senseNumber, in: db)
+                
+                senses.append(
+                    DictionarySense(
+                        id: senseID,
+                        number: senseNumber,
+                        englishLemma: englishLemma,
+                        koreanDefinition: koreanDefinition,
+                        englishDefinition: englishDefinition,
+                        examples: senseExamples
+                    )
+                )
+                
+            case SQLITE_DONE:
+                return senses
+                
+            default:
+                throw StoreError.couldNotRead(String(cString: sqlite3_errmsg(db)))
+            }
+        }
+    }
+    
+    private func examples(for entryID: Int64, senseNumber: Int64, in db: OpaquePointer) throws -> [Example] {
+        let sql = """
+            SELECT
+                id,
+                korean_text
+            FROM examples
+            WHERE entry_id = ?1
+              AND sense_number = ?2
+            ORDER BY id
+            """
+        
+        var statement: OpaquePointer?
+        
+        let prepareResult = sqlite3_prepare_v2(db, sql, -1, &statement, nil)
+        
+        guard prepareResult == SQLITE_OK, let statement else {
+            if let statement {
+                sqlite3_finalize(statement)
+            }
+            
+            throw StoreError.couldNotBePrepared(String(cString: sqlite3_errmsg(db)))
+        }
+        
+        defer { sqlite3_finalize(statement) }
+        
+        let entryResult = sqlite3_bind_int64(statement, 1, entryID)
+        let senseResult = sqlite3_bind_int64(statement, 2, senseNumber)
+        
+        guard entryResult == SQLITE_OK, senseResult == SQLITE_OK else {
+            throw StoreError.couldNotBind(String(cString: sqlite3_errmsg(db)))
+        }
+        
+        var examples: [Example] = []
+        
+        while true {
+            switch sqlite3_step(statement) {
+            case SQLITE_ROW:
+                guard let korean = string(from: statement, column: 1) else {
+                    throw StoreError.couldNotRead("An example was missing its Korean text.")
+                }
+                
+                examples.append(
+                    Example(
+                        id: sqlite3_column_int64(statement, 0),
+                        korean: korean,
+                        english: nil
+                    )
+                )
+                
+            case SQLITE_DONE:
+                return examples
+                
+            default:
+                throw StoreError.couldNotRead(String(cString: sqlite3_errmsg(db)))
+            }
         }
     }
     
