@@ -1,4 +1,12 @@
+//
+//  KoreanApp.swift
+//  korean
+//
+//  Created by Phoenix Fisher on 12/2/26.
+//
+
 import SwiftUI
+import SwiftData
 
 @main
 struct KoreanApp: App {
@@ -6,5 +14,6 @@ struct KoreanApp: App {
         WindowGroup {
             ContentView()
         }
+        .modelContainer(for: Favorite.self)
     }
 }

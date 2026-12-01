@@ -87,7 +87,6 @@ struct SearchView: View {
         errorMessage = nil
 
         do {
-            try await Task.sleep(for: .milliseconds(500))
             let newResults = try await dictionary.search(for: query)
             try Task.checkCancellation()
             results = newResults

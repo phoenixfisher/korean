@@ -6,14 +6,33 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct DictionaryEntryView: View {
     let summary: DictionaryEntrySummary
+    
+    @Environment(\.modelContext) private var modelContext
+    @Query private var matchingFavorites: [Favorite]
     
     @State private var entry: DictionaryEntry?
     @State private var errorMessage: String?
     
     private let dictionary = DictionaryStore()
+    
+    private var isFavorite: Bool {
+        !matchingFavorites.isEmpty
+    }
+    
+    init(summary: DictionaryEntrySummary) {
+        self.summary = summary
+        
+        let entryID = summary.id
+        _matchingFavorites = Query(
+            filter: #Predicate<Favorite> { favorite in
+                favorite.entryID == entryID
+            }
+        )
+    }
     
     var body: some View {
         Group {
@@ -85,8 +104,29 @@ struct DictionaryEntryView: View {
             }
         }
         .navigationTitle(summary.lemma)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    withAnimation {
+                        toggleFavorite()
+                    }
+                } label: {
+                    Image(systemName: isFavorite ? "heart.fill" : "heart")
+                }
+                .accessibilityLabel(isFavorite ? "Remove from Favorites" : "Add to Favorites")
+            }
+        }
         .task(id: summary.id) {
             await loadEntry()
+        }
+    }
+    
+    private func toggleFavorite() {
+        if let favorite = matchingFavorites.first {
+            modelContext.delete(favorite)
+        } else {
+            modelContext.insert(Favorite(summary: summary))
         }
     }
     
@@ -232,4 +272,5 @@ private struct DictionarySenseSection: View {
             )
         )
     }
+    .modelContainer(for: Favorite.self, inMemory: true)
 }
