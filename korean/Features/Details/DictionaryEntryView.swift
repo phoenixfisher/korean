@@ -20,12 +20,56 @@ struct DictionaryEntryView: View {
             if let entry {
                 List {
                     Section {
-                        GeneralInfoRow(type: "Romanization", info: "NA")
-                        GeneralInfoRow(type: "Pronuncation", info: "NA")
+//                        GeneralInfoRow(type: "Romanization", info: "NA")
+                        if let pronunciation = entry.pronunciation {
+                            GeneralInfoRow(type: "Pronuncation", info: pronunciation)
+                        }
+                    } header: {
+                        HStack {
+                            Text(entry.lemma)
+                                .font(.largeTitle)
+                                .bold()
+                            
+                            if !entry.hanja.isEmpty {
+                                HStack(spacing: 2) {
+                                    Text("(")
+                                    ForEach(entry.hanja) { hanja in
+                                        NavigationLink {
+                                            HanjaView(hanja: hanja)
+                                        } label: {
+                                            Text(hanja.character)
+                                        }
+                                    }
+                                    Text(")")
+                                }
+                                .font(.title)
+                                .foregroundStyle(.secondary)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .foregroundStyle(.primary)
                     }
                     
-                    Section("TRANSLATION") {
-                        Text(summary.englishLemma ?? "Translation unavailable")
+                    if !entry.senses.isEmpty {
+                        Section("DEFINITIONS") {
+                            ForEach(entry.senses) { sense in
+                                VStack(alignment: .leading) {
+                                    if let englishLemma = sense.englishLemma {
+                                        Text(englishLemma)
+                                            .font(.headline)
+                                    }
+                                    
+                                    if let englishDefinition = sense.englishDefinition {
+                                        Text(englishDefinition)
+                                    }
+                                    
+                                    Text(sense.koreanDefinition)
+                                        .font(.callout)
+                                        .foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
                     }
                     
                     if !entry.hanja.isEmpty {
@@ -39,14 +83,14 @@ struct DictionaryEntryView: View {
                     if !entry.senses.isEmpty {
                         Section("EXAMPLES") {
                             ForEach(entry.senses) { sense in
-                                ForEach(sense.examples, id: \.self) { example in
+                                ForEach(sense.examples) { example in
                                     ExampleRow(example: example)
                                 }
                             }
                         }
                     }
                     
-                    Section("NOTE") {
+                    Section("MORE") {
                         Button("Add a note") { }
                         Button("Send feedback") { }
                     }
