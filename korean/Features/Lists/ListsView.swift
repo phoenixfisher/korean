@@ -64,8 +64,10 @@ struct ListsView: View {
         .navigationTitle("Lists")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                EditButton()
+            if !userLists.isEmpty {
+                ToolbarItem(placement: .topBarLeading) {
+                    EditButton()
+                }
             }
             
             ToolbarItem(placement: .topBarTrailing) {

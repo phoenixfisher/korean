@@ -12,10 +12,10 @@ struct EntryNavLabelView: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(entry.lemma)
+            Text(entry.title)
                 .font(.headline)
             
-            Text(entry.englishLemma ?? "Translation unavailable")
+            Text(entry.subtext ?? "Translation unavailable")
                     .font(.subheadline)
                     .fontWeight(.medium)
         }

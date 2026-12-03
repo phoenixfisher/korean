@@ -6,10 +6,10 @@
 //
 
 // Lightweight reference
-struct DictionaryEntrySummary: Identifiable, Sendable {
+struct DictionaryEntrySummary: Identifiable, Sendable, Codable {
     let id: Int64
-    let lemma: String
-    let englishLemma: String?
+    let title: String
+    let subtext: String?
 }
 
 // Full db entry

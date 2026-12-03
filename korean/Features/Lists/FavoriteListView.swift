@@ -12,11 +12,12 @@ struct FavoriteListView: View {
     @Environment(\.modelContext) private var modelContext
     
     @Query(
-        sort: \Favorite.addedAt,
+        filter: #Predicate<EntryRecord> { record in
+            record.favoritedAt != nil
+        },
+        sort: \EntryRecord.favoritedAt,
         order: .reverse
-    )
-    
-    private var favorites: [Favorite]
+    ) private var favorites: [EntryRecord]
     
     @State private var confirmClear: Bool = false
     
@@ -32,21 +33,20 @@ struct FavoriteListView: View {
                     
                     Section {
                         ForEach(favorites) { favorite in
-                            let summary = DictionaryEntrySummary(
-                                id: favorite.entryID,
-                                lemma:favorite.lemma,
-                                englishLemma: favorite.englishLemma.isEmpty ? nil : favorite.englishLemma
-                            )
-                            
                             NavigationLink {
-                                DictionaryEntryView(summary: summary)
+                                DictionaryEntryView(summary: favorite.summary)
                             } label: {
-                                EntryNavLabelView(entry: summary)
+                                EntryNavLabelView(entry: favorite.summary)
                             }
                         }
                         .onDelete { offsets in
                             for index in offsets {
-                                modelContext.delete(favorites[index])
+                                let record = favorites[index]
+                                record.favoritedAt = nil
+                                
+                                if record.lastViewedAt == nil {
+                                    modelContext.delete(record)
+                                }
                             }
                         }
                     }
@@ -70,8 +70,12 @@ struct FavoriteListView: View {
                             titleVisibility: .visible
                         ) {
                             Button("Clear All Favorites", role: .destructive) {
-                                for favorite in favorites {
-                                    modelContext.delete(favorite)
+                                for record in favorites {
+                                    record.favoritedAt = nil
+                                    
+                                    if record.lastViewedAt == nil {
+                                        modelContext.delete(record)
+                                    }
                                 }
                             }
                         } message: {
@@ -87,6 +91,8 @@ struct FavoriteListView: View {
 }
 
 #Preview {
-    FavoriteListView()
-        .modelContainer(for: Favorite.self, inMemory: true)
+    NavigationStack {
+        FavoriteListView()
+    }
+    .modelContainer(for: EntryRecord.self, inMemory: true)
 }

@@ -10,26 +10,23 @@ import SwiftData
 
 struct DictionaryEntryView: View {
     let summary: DictionaryEntrySummary
+    private let dictionary = DictionaryStore()
     
     @Environment(\.modelContext) private var modelContext
-    @Query private var matchingFavorites: [Favorite]
+    @Query private var matchingRecords: [EntryRecord]
     
     @State private var entry: DictionaryEntry?
     @State private var errorMessage: String?
     
-    private let dictionary = DictionaryStore()
-    
-    private var isFavorite: Bool {
-        !matchingFavorites.isEmpty
-    }
+    private var record: EntryRecord? { matchingRecords.first }
+    private var isFavorite: Bool { record?.favoritedAt != nil }
     
     init(summary: DictionaryEntrySummary) {
         self.summary = summary
-        
-        let entryID = summary.id
-        _matchingFavorites = Query(
-            filter: #Predicate<Favorite> { favorite in
-                favorite.entryID == entryID
+
+        _matchingRecords = Query(
+            filter: #Predicate<EntryRecord> { record in
+                record.entryID == summary.id
             }
         )
     }
@@ -103,7 +100,7 @@ struct DictionaryEntryView: View {
                 ProgressView()
             }
         }
-        .navigationTitle(summary.lemma)
+        .navigationTitle(summary.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -122,11 +119,31 @@ struct DictionaryEntryView: View {
         }
     }
     
-    private func toggleFavorite() {
-        if let favorite = matchingFavorites.first {
-            modelContext.delete(favorite)
+    private func recordHistory() {
+        if let record {
+            record.lastViewedAt = .now
         } else {
-            modelContext.insert(Favorite(summary: summary))
+            let newRecord = EntryRecord(kind: .word, summary: summary)
+            newRecord.lastViewedAt = .now
+            modelContext.insert(newRecord)
+        }
+    }
+    
+    private func toggleFavorite() {
+        if let record {
+            if record.favoritedAt == nil {
+                record.favoritedAt = .now
+            } else {
+                record.favoritedAt = nil
+                
+                if record.lastViewedAt == nil {
+                    modelContext.delete(record)
+                }
+            }
+        } else {
+            let newRecord = EntryRecord(kind: .word, summary: summary)
+            newRecord.favoritedAt = .now
+            modelContext.insert(newRecord)
         }
     }
     
@@ -135,6 +152,7 @@ struct DictionaryEntryView: View {
             let loadedEntry = try await dictionary.entry(id: summary.id)
             try Task.checkCancellation()
             entry = loadedEntry
+            recordHistory()
         } catch is CancellationError {
             return
         } catch {
@@ -267,10 +285,10 @@ private struct DictionarySenseSection: View {
         DictionaryEntryView(
             summary: DictionaryEntrySummary(
                 id: 53050,
-                lemma: "한국어",
-                englishLemma: "Korean language"
+                title: "한국어",
+                subtext: "Korean language"
             )
         )
     }
-    .modelContainer(for: Favorite.self, inMemory: true)
+    .modelContainer(for: EntryRecord.self, inMemory: true)
 }

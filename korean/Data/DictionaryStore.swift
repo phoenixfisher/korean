@@ -141,8 +141,8 @@ actor DictionaryStore {
                 
                 let entry = DictionaryEntrySummary(
                     id: sqlite3_column_int64(statement, 0),
-                    lemma: lemma,
-                    englishLemma: string(from: statement, column: 2)
+                    title: lemma,
+                    subtext: string(from: statement, column: 2)
                 )
                 
                 entries.append(entry)

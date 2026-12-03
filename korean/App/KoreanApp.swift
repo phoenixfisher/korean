@@ -14,6 +14,6 @@ struct KoreanApp: App {
         WindowGroup {
             ContentView()
         }
-        .modelContainer(for: Favorite.self)
+        .modelContainer(for: EntryRecord.self)
     }
 }
