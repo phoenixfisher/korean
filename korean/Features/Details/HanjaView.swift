@@ -94,7 +94,7 @@ struct HanjaView: View {
         wordsError = nil
         
         do {
-            let loadedWords = try await dictionary.words(containingHanja: hanja.character)
+            let loadedWords = try await dictionary.wordsWithHanja(hanja.character)
             
             try Task.checkCancellation()
             words = loadedWords

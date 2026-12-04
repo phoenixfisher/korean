@@ -230,7 +230,7 @@ actor DictionaryStore {
         }
     }
     
-    func words(containingHanja character: String) throws -> [DictionaryEntrySummary] {
+    func wordsWithHanja(_ character: String) throws -> [DictionaryEntrySummary] {
         let db = try openDatabase()
         defer { sqlite3_close_v2(db) }
         

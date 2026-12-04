@@ -186,19 +186,6 @@ struct DictionaryEntryView: View {
             }
         }
     }
-    
-    private func ExampleRow(example: Example) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(example.korean)
-            
-            if let english = example.english, !english.isEmpty {
-                Text(english)
-                    .font(.callout)
-                    .foregroundStyle(Color.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
 }
 
 private struct DictionarySenseSection: View {
