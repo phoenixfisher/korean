@@ -48,6 +48,7 @@ struct GlassSearchBar: View {
                     }
                     .frame(height: 40)
                     .padding(.horizontal, 14)
+                    .contentShape(.interaction, Capsule())
                     .glassEffect(.regular.interactive(), in: .capsule)
                 }
                 .buttonStyle(.plain)

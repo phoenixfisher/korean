@@ -236,10 +236,11 @@ struct DictionaryEntryView: View {
         } label: {
             HStack(spacing: 18) {
                 Text(hanja.character)
-                    .foregroundStyle(Color.secondary)
                 
                 Text(hanja.englishDefinition ?? "English definition unavailable")
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .foregroundStyle(Color.secondary)
+                    .font(.callout)
             }
         }
     }
@@ -250,6 +251,7 @@ private struct DictionarySenseSection: View {
     let showsSenseNumber: Bool
 
     @State private var exampleLimit = 5
+    @State private var showEnglishDef = true
     
     private var validExamples: [Example] {
         sense.examples.filter { example in
@@ -268,16 +270,33 @@ private struct DictionarySenseSection: View {
             VStack(alignment: .leading, spacing: 6) {
                 if let englishLemma = sense.englishLemma {
                     Text(englishLemma)
-                        .font(.headline)
                 }
 
-                if let englishDefinition = sense.englishDefinition {
-                    Text(englishDefinition)
-                }
+                HStack(alignment: .firstTextBaseline) {
+                    Group {
+                        if showEnglishDef,
+                           let englishDefinition = sense.englishDefinition,
+                           !englishDefinition.isEmpty {
+                            Text(englishDefinition)
+                        } else {
+                            Text(sense.koreanDefinition)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-                Text(sense.koreanDefinition)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                    if let englishDefinition = sense.englishDefinition,
+                       !englishDefinition.isEmpty {
+                        Button(showEnglishDef ? "한글" : "ABC") {
+                            showEnglishDef.toggle()
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .foregroundStyle(.accent)
+                        .font(.footnote)
+                        .fontWeight(.semibold)
+                    }
+                }
+                .font(.callout)
+                .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
