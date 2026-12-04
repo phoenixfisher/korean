@@ -18,38 +18,55 @@ struct UserListView: View {
     @State private var confirmClear = false
     
     var body: some View {
-        List {
-            ForEach(list.items) { entry in
-                NavigationLink {
-                    DictionaryEntryView(summary: entry)
-                } label: {
-                    EntryNavLabelView(entry: entry)
+        Group {
+            if list.items.isEmpty {
+                ContentUnavailableView(
+                    "No Entries",
+                    systemImage: "list.bullet",
+                    description: Text(
+                        "Add dictionary entries to this list to see them here."
+                    )
+                )
+            } else {
+                List {
+                    ForEach(list.items) { entry in
+                        NavigationLink {
+                            DictionaryEntryView(summary: entry)
+                        } label: {
+                            EntryNavLabelView(entry: entry)
+                        }
+                    }
+                    .onDelete { offsets in
+                        var items = list.items
+                        items.remove(atOffsets: offsets)
+                        list.items = items
+                    }
+                    .onMove { source, destination in
+                        var items = list.items
+                        items.move(fromOffsets: source, toOffset: destination)
+                        list.items = items
+                    }
                 }
-            }
-            .onDelete { offsets in
-                var items = list.items
-                items.remove(atOffsets: offsets)
-                list.items = items
-            }
-            .onMove { source, destination in
-                var items = list.items
-                items.move(fromOffsets: source, toOffset: destination)
-                list.items = items
+                .listStyle(.plain)
             }
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                EditButton()
+            if !list.items.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    EditButton()
+                }
             }
 
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Divider()
                     
-                    Button("Clear List", systemImage: "eraser", role: .destructive) {
-                        confirmClear = true
+                    if !list.items.isEmpty {
+                        Button("Clear List", systemImage: "eraser", role: .destructive) {
+                            confirmClear = true
+                        }
+                        .disabled(list.items.isEmpty)
                     }
-                    .disabled(list.items.isEmpty)
                     
                     Button("Delete List", systemImage: "trash", role: .destructive) {
                         confirmDelete = true
@@ -82,7 +99,6 @@ struct UserListView: View {
                 }
             }
         }
-        .listStyle(.plain)
         .navigationTitle(list.name)
     }
 }
