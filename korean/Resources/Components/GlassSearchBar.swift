@@ -16,31 +16,34 @@ struct GlassSearchBar: View {
     var body: some View {
         GlassEffectContainer {
             HStack(spacing: 10) {
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundStyle(.secondary)
-                    
-                    TextField(placeholder, text: $text)
-                        .focused($isFocused)
-                        .submitLabel(.done)
-                        .autocorrectionDisabled()
-                        .fixedSize(horizontal: !isFocused && text.isEmpty, vertical: false)
-                    
-                    if !text.isEmpty {
-                        Button {
-                            text = ""
-                            isFocused = true
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.secondary)
+                Button {
+                    isFocused = true
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundStyle(.secondary)
+                        
+                        TextField(placeholder, text: $text)
+                            .focused($isFocused)
+                            .submitLabel(.done)
+                            .autocorrectionDisabled()
+                            .fixedSize(horizontal: !isFocused && text.isEmpty, vertical: false)
+                        
+                        if !text.isEmpty {
+                            Button {
+                                text = ""
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(.secondary)
+                            }
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Clear search")
                     }
+                    .frame(height: 44)
+                    .padding(.horizontal, 14)
+                    .glassEffect(.regular.interactive(), in: .capsule)
                 }
-                .frame(height: 44)
-                .padding(.horizontal, 14)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
                 
                 if isFocused || !text.isEmpty {
                     Button {

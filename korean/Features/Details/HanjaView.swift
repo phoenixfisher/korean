@@ -12,21 +12,23 @@ struct HanjaView: View {
     
     var body: some View {
         List {
-            Section {
-                LabeledContent("훈음", value: hanja.koreanHuneum)
-            } header: {
-                HStack {
-                    Text(hanja.character)
-                        .font(.largeTitle)
-                    
-                    Text(hanja.reading)
-                        .font(.headline)
-                        .foregroundStyle(.secondary)
-                    
-                    Spacer()
+            ForEach(hanja.readings) { reading in
+                Section {
+                    LabeledContent("훈음", value: reading.koreanHuneum)
+                } header: {
+                    HStack {
+                        Text(hanja.character)
+                            .font(.largeTitle)
+                        
+                        Text(reading.koreanHuneum)
+                            .font(.headline)
+                            .foregroundStyle(.secondary)
+                        
+                        Spacer()
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .foregroundStyle(.primary)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .foregroundStyle(.primary)
             }
 
             if let englishDefinition = hanja.englishDefinition,

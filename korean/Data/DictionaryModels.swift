@@ -43,9 +43,15 @@ struct Example: Identifiable, Hashable {
 }
 
 struct HanjaEntry: Identifiable {
-    let id: Int64
+    var id: String { character }
+    
     let character: String
+    let readings: [HanjaReading]
+    let englishDefinition: String?
+}
+
+struct HanjaReading: Identifiable {
+    let id: Int64
     let reading: String
     let koreanHuneum: String
-    let englishDefinition: String?
 }

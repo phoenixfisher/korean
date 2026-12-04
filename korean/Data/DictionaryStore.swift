@@ -362,16 +362,25 @@ actor DictionaryStore {
     private func hanja(for entryID: Int64, in db: OpaquePointer) throws -> [HanjaEntry] {
         let sql = """
             SELECT
-                eh.origin_position,
+                hr.id,
                 eh.hanja,
-                hc.reading,
-                hc.korean_huneum,
-                hc.english_definition
+                hr.reading,
+                hr.gloss,
+                hg.english_definition,
+                MIN(eh.origin_position) AS first_position
             FROM entry_hanja AS eh
-            JOIN hanja_cards as hc
-              ON hc.hanja = eh.hanja
+            JOIN hanja_readings AS hr
+                ON hr.hanja = eh.hanja
+            LEFT JOIN hanja_english_gloss AS hg
+                ON hg.hanja = eh.hanja
             WHERE eh.entry_id = ?1
-            ORDER BY eh.origin_position
+            GROUP BY
+                hr.id,
+                eh.hanja,
+                hr.reading,
+                hr.gloss,
+                hg.english_definition
+            ORDER BY first_position, hr.id
             """
         
         var statement: OpaquePointer?
@@ -406,17 +415,31 @@ actor DictionaryStore {
                     throw StoreError.couldNotRead("A Hanja entry was missing required information.")
                 }
                 
+                let hanjaReading = HanjaReading(
+                    id: sqlite3_column_int64(statement, 0),
+                    reading: reading,
+                    koreanHuneum: koreanHuneum
+                )
+                
                 let englishDefinition = string(from: statement, column: 4)
                 
-                hanja.append(
-                    HanjaEntry(
-                        id: sqlite3_column_int64(statement, 0),
-                        character: character,
-                        reading: reading,
-                        koreanHuneum: koreanHuneum,
-                        englishDefinition: englishDefinition
+                if let index = hanja.firstIndex(where:  { $0.character == character }) {
+                    let existingEntry = hanja[index]
+                    
+                    hanja[index] = HanjaEntry(
+                        character: existingEntry.character,
+                        readings: existingEntry.readings + [hanjaReading],
+                        englishDefinition: existingEntry.englishDefinition
                     )
-                )
+                } else {
+                    hanja.append(
+                        HanjaEntry(
+                            character: character,
+                            readings: [hanjaReading],
+                            englishDefinition: englishDefinition
+                        )
+                    )
+                }
                 
             case SQLITE_DONE:
                 return hanja
