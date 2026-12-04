@@ -1,5 +1,5 @@
 //
-//  EntryNavigationLabelView.swift
+//  EntryNavLabelView.swift
 //  korean
 //
 //  Created by Phoenix Fisher on 11/19/26.
@@ -13,12 +13,11 @@ struct EntryNavLabelView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(entry.title)
-                .font(.headline)
+                .fontWeight(.medium)
             
             Text(entry.subtext ?? "Translation unavailable")
-                    .font(.subheadline)
-                    .fontWeight(.medium)
+                .font(.callout)
+                .foregroundStyle(.secondary)
         }
-        .padding(.vertical, 4)
     }
 }
