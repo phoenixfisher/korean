@@ -14,7 +14,11 @@ struct UserListView: View {
         List {
             Section {
                 ForEach(list.items) { entry in
-                    EntryNavLabelView(entry: entry)
+                    NavigationLink {
+                        DictionaryEntryView(summary: entry)
+                    } label: {
+                        EntryNavLabelView(entry: entry)
+                    }
                 }
             } header: {
                 HStack {
@@ -24,5 +28,6 @@ struct UserListView: View {
                 }
             }
         }
+        .listStyle(.plain)
     }
 }

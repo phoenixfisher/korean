@@ -14,9 +14,13 @@ struct DictionaryEntryView: View {
     
     @Environment(\.modelContext) private var modelContext
     @Query private var matchingRecords: [EntryRecord]
+    @Query(sort: \UserList.sortOrder) private var userLists: [UserList]
     
     @State private var entry: DictionaryEntry?
     @State private var errorMessage: String?
+    
+    @State private var createNewList: Bool = false
+    @State private var newListTitle: String = ""
     
     private var record: EntryRecord? { matchingRecords.first }
     private var isFavorite: Bool { record?.favoritedAt != nil }
@@ -113,6 +117,59 @@ struct DictionaryEntryView: View {
                 }
                 .accessibilityLabel(isFavorite ? "Remove from Favorites" : "Add to Favorites")
             }
+            
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Text("Lists")
+                    ForEach(userLists) { list in
+                        let containsEntry = list.items.contains { $0.id == summary.id }
+                        
+                        Button {
+                            if let index = list.items.firstIndex(where: { $0.id == summary.id }) {
+                                list.items.remove(at: index)
+                            } else {
+                                list.items.append(summary)
+                            }
+                        } label: {
+                            Label(list.name, systemImage: containsEntry ? "checkmark" : "")
+                        }
+                    }
+                    
+                    Divider()
+                    
+                    Button {
+                        createNewList = true
+                    } label: {
+                        Label("New list", systemImage: "plus")
+                    }
+                } label: {
+                    Label("Add to list", systemImage: "folder.badge.plus")
+                }
+                .menuActionDismissBehavior(.disabled)
+            }
+        }
+        .alert("New list", isPresented: $createNewList) {
+            TextField("Title", text: $newListTitle)
+                .autocorrectionDisabled()
+                .submitLabel(.done)
+            
+            Button("Cancel", role: .cancel) {
+                newListTitle = ""
+            }
+            
+            Button("Create", role: .confirm) {
+                let title = newListTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+                
+                guard !title.isEmpty else { return }
+
+                let nextOrder = (userLists.map(\.sortOrder).max() ?? -1) + 1
+                let list = UserList(name: title, sortOrder: nextOrder)
+
+                modelContext.insert(list)
+                newListTitle = ""
+            }
+            .disabled(newListTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .keyboardShortcut(.defaultAction)
         }
         .task(id: summary.id) {
             await loadEntry()
