@@ -296,22 +296,29 @@ private struct DictionarySenseSection: View {
             }
 
             if !validExamples.isEmpty {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        exampleLimit += 5
-                    }
-                } label: {
-                    HStack {
-                        if shownExampleCount < validExamples.count {
-                            Text("More...")
+                if shownExampleCount < validExamples.count {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            exampleLimit += 5
                         }
-
-                        Spacer()
-
-                        Text("\(shownExampleCount) of \(validExamples.count)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                    } label: {
+                        HStack {
+                            if shownExampleCount < validExamples.count {
+                                Text("More...")
+                            }
+                            
+                            Spacer()
+                            
+                            Text("\(shownExampleCount) of \(validExamples.count)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
+                } else {
+                    Text("All \(validExamples.count) examples are being shown.")
+                        .foregroundStyle(.secondary)
+                        .font(.caption)
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
             }
         } header: {

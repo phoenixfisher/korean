@@ -65,31 +65,49 @@ actor DictionaryStore {
         defer { sqlite3_close_v2(db) }
         
         let sql = """
-            SELECT
-                e.id,
-                e.lemma,
-                (
-                    SELECT s.english_lemma
-                    FROM english_senses AS s
-                    WHERE s.entry_id = e.id
-                      AND s.english_lemma IS NOT NULL
-                      AND trim(s.english_lemma) <> ''
-                    ORDER BY s.sense_number
-                    LIMIT 1
-                ) AS english_lemma
-            FROM entries AS e
-            WHERE e.lemma LIKE ?1 ESCAPE '\\'
-              AND EXISTS (
-                  SELECT 1
-                  FROM english_senses AS s
-                  WHERE s.entry_id = e.id
+            WITH ranked_matches AS (
+                SELECT
+                    e.id,
+                    e.lemma,
+                    s.english_lemma,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY e.id
+                        ORDER BY
+                            CASE
+                                WHEN s.english_lemma LIKE ?2
+                                    ESCAPE '\\'
+                                    COLLATE NOCASE
+                                THEN 0
+                                ELSE 1
+                            END,
+                            s.sense_number,
+                            s.id
+                    ) AS match_rank
+                FROM entries AS e
+                JOIN english_senses AS s
+                    ON s.entry_id = e.id
                     AND s.english_lemma IS NOT NULL
                     AND trim(s.english_lemma) <> ''
-              )
+                WHERE e.lemma LIKE ?1 ESCAPE '\\'
+                   OR s.english_lemma LIKE ?2
+                        ESCAPE '\\'
+                        COLLATE NOCASE
+            )
+            SELECT
+                id,
+                lemma,
+                english_lemma
+            FROM ranked_matches
+            WHERE match_rank = 1
             ORDER BY
-                CASE WHEN e.lemma = ?2 THEN 0 ELSE 1 END,
-                e.lemma
-            LIMIT ?3
+                CASE
+                    WHEN lemma = ?3 THEN 0
+                    WHEN lemma LIKE ?1 ESCAPE '\\' THEN 1
+                    ELSE 2
+                END,
+                lemma,
+                id
+            LIMIT ?4
             """
         
         var statement: OpaquePointer?
@@ -108,21 +126,28 @@ actor DictionaryStore {
         
         defer { sqlite3_finalize(statement) }
         
-        let prefixPattern = escapedLikePattern(trimmedQuery) + "%"
+        let escapedQuery = escapedLikePattern(trimmedQuery)
+        let koreanPrefixPattern = escapedQuery + "%"
+        let englishContainsPattern = "%" + escapedQuery + "%"
         let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
         
-        let prefixResult = prefixPattern.withCString { pointer in
+        let koreanResult = koreanPrefixPattern.withCString { pointer in
             sqlite3_bind_text(statement, 1, pointer, -1, transient)
         }
-        
-        let exactResult = trimmedQuery.withCString { pointer in
+
+        let englishResult = englishContainsPattern.withCString { pointer in
             sqlite3_bind_text(statement, 2, pointer, -1, transient)
         }
         
-        let limitResult = sqlite3_bind_int64(statement, 3, Int64(limit))
+        let exactResult = trimmedQuery.withCString { pointer in
+            sqlite3_bind_text(statement, 3, pointer, -1, transient)
+        }
+        
+        let limitResult = sqlite3_bind_int64(statement, 4, Int64(limit))
         
         guard
-            prefixResult == SQLITE_OK,
+            koreanResult == SQLITE_OK,
+            englishResult == SQLITE_OK,
             exactResult == SQLITE_OK,
             limitResult == SQLITE_OK else {
             throw StoreError.couldNotBind(String(cString: sqlite3_errmsg(db)))
