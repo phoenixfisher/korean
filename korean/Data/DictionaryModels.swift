@@ -6,7 +6,7 @@
 //
 
 // Lightweight reference
-struct DictionaryEntrySummary: Identifiable, Sendable, Codable {
+struct DictionaryEntrySummary: Identifiable, Sendable, Codable, Hashable {
     let id: Int64
     let title: String
     let subtext: String?

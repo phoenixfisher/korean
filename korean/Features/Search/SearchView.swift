@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct SearchView: View {
+    var isFocused: FocusState<Bool>.Binding
+    
     @State private var searchText = ""
     @State private var results: [DictionaryEntrySummary] = []
     @State private var errorMessage: String?
@@ -54,9 +56,7 @@ struct SearchView: View {
                 } else {
                     // Dictionary result list
                     List(results) { entry in
-                        NavigationLink {
-                            DictionaryEntryView(summary: entry)
-                        } label: {
+                        NavigationLink(value: entry) {
                             EntryNavLabelView(entry: entry)
                         }
                     }
@@ -66,7 +66,7 @@ struct SearchView: View {
         }
         .frame(maxHeight: .infinity)
         .safeAreaInset(edge: .top, spacing: 0) {
-            GlassSearchBar(text: $searchText, placeholder: "Search Korean or English")
+            GlassSearchBar(text: $searchText, placeholder: "Search Korean or English", isFocused: isFocused)
                 .padding(.horizontal)
         }
         .task(id: searchText) {
@@ -101,6 +101,7 @@ struct SearchView: View {
     }
 }
 
-#Preview {
-    SearchView()
-}
+//#Preview {
+//    var isFocused: FocusState<Bool>.Binding
+//    SearchView(isFocused: isFocused)
+//}

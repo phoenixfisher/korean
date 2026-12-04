@@ -1,27 +1,57 @@
 import SwiftUI
 
 struct ContentView: View {
-    var body: some View {
-        TabView {
-            Tab("Search", systemImage: "magnifyingglass") {
-                NavigationStack {
-                    SearchView()
+    private enum AppTab: Hashable {
+        case search
+        case study
+        case lists
+        case reference
+    }
+    
+    @State private var selectedTab: AppTab = .search
+    @State private var searchPath = NavigationPath()
+    @FocusState private var searchFocused: Bool
+    
+    private var tabSelection: Binding<AppTab> {
+        Binding {
+            selectedTab
+        } set: { newTab in
+            if newTab == .search && selectedTab == .search {
+                if searchPath.count > 0 {
+                    searchPath = NavigationPath()
+                } else {
+                    searchFocused = true
                 }
             }
             
-            Tab("Study", systemImage: "chart.xyaxis.line") {
+            selectedTab = newTab
+        }
+    }
+    
+    var body: some View {
+        TabView(selection: tabSelection) {
+            Tab("Search", systemImage: "magnifyingglass", value: .search) {
+                NavigationStack(path: $searchPath) {
+                    SearchView(isFocused: $searchFocused)
+                        .navigationDestination(for: DictionaryEntrySummary.self) { entry in
+                            DictionaryEntryView(summary: entry)
+                        }
+                }
+            }
+            
+            Tab("Study", systemImage: "chart.xyaxis.line", value: .study) {
                 NavigationStack {
                     StudyView()
                 }
             }
             
-            Tab("Lists", systemImage: "list.bullet") {
+            Tab("Lists", systemImage: "list.bullet", value: .lists) {
                 NavigationStack {
                     ListsView()
                 }
             }
             
-            Tab("Reference", systemImage: "books.vertical") {
+            Tab("Reference", systemImage: "books.vertical", value: .reference) {
                 NavigationStack {
                     ReferenceView()
                 }

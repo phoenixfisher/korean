@@ -10,24 +10,23 @@ import SwiftUI
 struct GlassSearchBar: View {
     @Binding var text: String
     var placeholder: String = "Search"
-    
-    @FocusState private var isFocused: Bool
+    var isFocused: FocusState<Bool>.Binding
 
     var body: some View {
         GlassEffectContainer {
             HStack(spacing: 10) {
                 Button {
-                    isFocused = true
+                    isFocused.wrappedValue = true
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass")
                             .foregroundStyle(.secondary)
                         
                         TextField(placeholder, text: $text)
-                            .focused($isFocused)
+                            .focused(isFocused)
                             .submitLabel(.done)
                             .autocorrectionDisabled()
-                            .fixedSize(horizontal: !isFocused && text.isEmpty, vertical: false)
+                            .fixedSize(horizontal: !isFocused.wrappedValue && text.isEmpty, vertical: false)
                         
                         if !text.isEmpty {
                             Button {
@@ -45,10 +44,10 @@ struct GlassSearchBar: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear search")
                 
-                if isFocused || !text.isEmpty {
+                if isFocused.wrappedValue || !text.isEmpty {
                     Button {
                         text = ""
-                        isFocused = false
+                        isFocused.wrappedValue = false
                     } label: {
                         Image(systemName: "xmark")
                             .font(.headline)
@@ -61,11 +60,12 @@ struct GlassSearchBar: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .animation(.smooth(duration: 0.5), value: isFocused)
+        .animation(.smooth(duration: 0.5), value: isFocused.wrappedValue)
     }
 }
 
-#Preview {
-    @Previewable @State var searchText = ""
-    GlassSearchBar(text: $searchText)
-}
+//#Preview {
+//    @Previewable @State var searchText = ""
+//    var isFocused: FocusState<Bool>.Binding
+//    GlassSearchBar(text: $searchText, isFocused: isFocused)
+//}
