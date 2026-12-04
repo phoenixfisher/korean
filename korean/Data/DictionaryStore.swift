@@ -230,6 +230,76 @@ actor DictionaryStore {
         }
     }
     
+    func words(containingHanja character: String) throws -> [DictionaryEntrySummary] {
+        let db = try openDatabase()
+        defer { sqlite3_close_v2(db) }
+        
+        let sql = """
+            SELECT DISTINCT
+                e.id,
+                e.lemma,
+                (
+                    SELECT s.english_lemma
+                    FROM english_senses AS s
+                    WHERE s.entry_id = e.id
+                      AND s.english_lemma IS NOT NULL
+                      AND trim(s.english_lemma) <> ''
+                    ORDER BY s.sense_number
+                    LIMIT 1
+                ) AS english_lemma
+            FROM entry_hanja AS eh
+            JOIN entries AS e
+                ON e.id = eh.entry_id
+            WHERE eh.hanja = ?1
+            ORDER BY e.lemma, e.id
+            """
+        
+        var statement: OpaquePointer?
+        
+        let prepareResult = sqlite3_prepare_v2(db, sql, -1, &statement, nil)
+        
+        guard prepareResult == SQLITE_OK, let statement else {
+            throw StoreError.couldNotBePrepared(String(cString: sqlite3_errmsg(db)))
+        }
+        
+        defer { sqlite3_finalize(statement) }
+        
+        let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+        let bindResult = sqlite3_bind_text(statement, 1, character, -1, transient)
+        
+        guard bindResult == SQLITE_OK else {
+            throw StoreError.couldNotBind(String(cString: sqlite3_errmsg(db)))
+        }
+        
+        var entries: [DictionaryEntrySummary] = []
+        
+        while true {
+            let stepResult = sqlite3_step(statement)
+            
+            switch stepResult {
+            case SQLITE_ROW:
+                guard let title = string(from: statement, column: 1) else {
+                    throw StoreError.couldNotRead("A dictionary entry was missing its lemma.")
+                }
+                
+                let entry = DictionaryEntrySummary(
+                    id: sqlite3_column_int64(statement, 0),
+                    title: title,
+                    subtext: string(from: statement, column: 2)
+                )
+                
+                entries.append(entry)
+                
+            case SQLITE_DONE:
+                return entries
+                
+            default:
+                throw StoreError.couldNotRead(String(cString: sqlite3_errmsg(db)))
+                
+            }
+        }
+    }
+    
     // MARK: Helpers
     
     private func senses(for entryID: Int64, in db: OpaquePointer) throws -> [DictionarySense] {
