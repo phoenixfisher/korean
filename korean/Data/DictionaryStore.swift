@@ -58,9 +58,11 @@ actor DictionaryStore {
     
     // General search returning lightweight result list
     func search(for query: String, limit: Int = 100) throws -> [DictionaryEntrySummary] {
+        // Check validity of query
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedQuery.isEmpty, limit > 0 else { return [] }
         
+        // Init database
         let db = try openDatabase()
         defer { sqlite3_close_v2(db) }
         
@@ -69,6 +71,8 @@ actor DictionaryStore {
                 SELECT
                     e.id,
                     e.lemma,
+                    e.jamo_lemma,
+                    e.initial_lemma,
                     s.english_lemma,
                     ROW_NUMBER() OVER (
                         PARTITION BY e.id
@@ -92,6 +96,8 @@ actor DictionaryStore {
                    OR s.english_lemma LIKE ?2
                         ESCAPE '\\'
                         COLLATE NOCASE
+                   OR e.jamo_lemma LIKE ?3 ESCAPE '\\'
+                   OR e.initial_lemma LIKE ?4 ESCAPE '\\'
             )
             SELECT
                 id,
@@ -101,13 +107,15 @@ actor DictionaryStore {
             WHERE match_rank = 1
             ORDER BY
                 CASE
-                    WHEN lemma = ?3 THEN 0
+                    WHEN lemma = ?5 THEN 0
                     WHEN lemma LIKE ?1 ESCAPE '\\' THEN 1
-                    ELSE 2
+                    WHEN jamo_lemma LIKE ?3 ESCAPE '\\' THEN 2
+                    WHEN initial_lemma LIKE ?4 ESCAPE '\\' THEN 3
+                    ELSE 4
                 END,
                 lemma,
                 id
-            LIMIT ?4
+            LIMIT ?6
             """
         
         var statement: OpaquePointer?
@@ -126,33 +134,50 @@ actor DictionaryStore {
         
         defer { sqlite3_finalize(statement) }
         
+        // Pattern declarations
         let escapedQuery = escapedLikePattern(trimmedQuery)
         let koreanPrefixPattern = escapedQuery + "%"
         let englishContainsPattern = "%" + escapedQuery + "%"
+        let decomposedQuery = trimmedQuery.decomposedStringWithCompatibilityMapping
+        let jamoPrefixPattern = escapedLikePattern(decomposedQuery) + "%"
+        let initialPrefixPattern = escapedQuery + "%"
         let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
         
+        // Bindings
         let koreanResult = koreanPrefixPattern.withCString { pointer in
             sqlite3_bind_text(statement, 1, pointer, -1, transient)
         }
-
+        
         let englishResult = englishContainsPattern.withCString { pointer in
             sqlite3_bind_text(statement, 2, pointer, -1, transient)
         }
         
-        let exactResult = trimmedQuery.withCString { pointer in
+        let jamoResult = jamoPrefixPattern.withCString { pointer in
             sqlite3_bind_text(statement, 3, pointer, -1, transient)
         }
         
-        let limitResult = sqlite3_bind_int64(statement, 4, Int64(limit))
+        let initialResult = initialPrefixPattern.withCString { pointer in
+            sqlite3_bind_text(statement, 4, pointer, -1, transient)
+        }
         
+        let exactResult = trimmedQuery.withCString { pointer in
+            sqlite3_bind_text(statement, 5, pointer, -1, transient)
+        }
+        
+        let limitResult = sqlite3_bind_int64(statement, 6, Int64(limit))
+        
+        // Check binding results
         guard
             koreanResult == SQLITE_OK,
             englishResult == SQLITE_OK,
+            jamoResult == SQLITE_OK,
+            initialResult == SQLITE_OK,
             exactResult == SQLITE_OK,
             limitResult == SQLITE_OK else {
             throw StoreError.couldNotBind(String(cString: sqlite3_errmsg(db)))
         }
         
+        // Inject data
         var entries: [DictionaryEntrySummary] = []
         
         while true {
