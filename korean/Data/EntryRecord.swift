@@ -34,3 +34,27 @@ final class EntryRecord {
         self.lastViewedAt = nil
     }
 }
+
+@Model
+final class UserList {
+    @Attribute(.unique) var id: UUID
+    
+    var name: String
+    var items: [DictionaryEntrySummary]
+    
+    var addedAt: Date
+    var sortOrder: Int
+    
+    init(
+        id: UUID = UUID(),
+        name: String,
+        items: [DictionaryEntrySummary] = [],
+        sortOrder: Int = 0
+    ) {
+        self.id = id
+        self.name = name
+        self.items = items
+        self.addedAt = Date()
+        self.sortOrder = sortOrder
+    }
+}

@@ -6,12 +6,14 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct ListsView: View {
-    private var history: [DictionaryEntry] = []
-    private var favorites: [DictionaryEntry] = []
+    @Environment(\.modelContext) private var modelContext
     
-    @State private var userLists: [UserList] = []
+    @Query(sort: \UserList.sortOrder)
+    private var userLists: [UserList]
+    
     @State private var createNewList: Bool = false
     @State private var newListTitle: String = ""
     
@@ -51,14 +53,25 @@ struct ListsView: View {
                 }
                 .swipeActions {
                     Button(role: .destructive) {
-                        userLists.removeAll { $0.id == list.id }
+                        modelContext.delete(list)
                     } label: {
                         Image(systemName: "trash")
                     }
                 }
             }
-            .onDelete { userLists.remove(atOffsets: $0) }
-            .onMove { userLists.move(fromOffsets: $0, toOffset: $1) }
+            .onDelete { offsets in
+                for offset in offsets {
+                    modelContext.delete(userLists[offset])
+                }
+            }
+            .onMove { source, destination in
+                var reorderedLists = userLists
+                reorderedLists.move(fromOffsets: source, toOffset: destination)
+                
+                for (index, list) in reorderedLists.enumerated() {
+                    list.sortOrder = index
+                }
+            }
         }
         .listStyle(.plain)
         .navigationTitle("Lists")
@@ -91,8 +104,11 @@ struct ListsView: View {
                 let title = newListTitle.trimmingCharacters(in: .whitespacesAndNewlines)
                 
                 guard !title.isEmpty else { return }
-                
-                userLists.append(UserList(name: title, items: []))
+
+                let nextOrder = (userLists.map(\.sortOrder).max() ?? -1) + 1
+                let list = UserList(name: title, sortOrder: nextOrder)
+
+                modelContext.insert(list)
                 newListTitle = ""
             }
             .disabled(newListTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -110,7 +126,7 @@ struct ListsView: View {
                 
                 guard !title.isEmpty, let list = userLists.firstIndex(where: { $0.id == renamingListID }) else { return }
                 
-                userLists[list].name = renamedListTitle
+                userLists[list].name = title
                 renamingListID = nil
                 renamedListTitle = ""
             }
@@ -120,4 +136,5 @@ struct ListsView: View {
 
 #Preview {
     ListsView()
+        .modelContainer(for: [EntryRecord.self, UserList.self])
 }
