@@ -12,29 +12,21 @@ struct HanjaView: View {
     
     var body: some View {
         List {
-            ForEach(hanja.readings) { reading in
-                Section {
-                    LabeledContent("훈음", value: reading.koreanHuneum)
-                } header: {
-                    HStack {
-                        Text(hanja.character)
-                            .font(.largeTitle)
-                        
-                        Text(reading.koreanHuneum)
-                            .font(.headline)
-                            .foregroundStyle(.secondary)
-                        
-                        Spacer()
-                    }
+            Section {
+                if let englishDefinition = hanja.englishDefinition, !englishDefinition.isEmpty {
+                    Text(englishDefinition)
+                }
+            } header: {
+                Text(hanja.character)
+                    .font(.largeTitle)
+                    .bold()
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .foregroundStyle(.primary)
-                }
             }
-
-            if let englishDefinition = hanja.englishDefinition,
-               !englishDefinition.isEmpty {
-                Section("ENGLISH") {
-                    Text(englishDefinition)
+            
+            Section(hanja.readings.count > 1 ? "READINGS" : "READING") {
+                ForEach(hanja.readings) { reading in
+                    LabeledContent(reading.koreanHuneum, value: hanja.character)
                 }
             }
         }
