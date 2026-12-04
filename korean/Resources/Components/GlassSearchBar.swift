@@ -11,6 +11,7 @@ struct GlassSearchBar: View {
     @Binding var text: String
     var placeholder: String = "Search"
     var isFocused: FocusState<Bool>.Binding
+    @State private var selection: TextSelection?
 
     var body: some View {
         GlassEffectContainer {
@@ -20,40 +21,48 @@ struct GlassSearchBar: View {
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass")
-                            .foregroundStyle(.secondary)
+                            .fontWeight(.medium)
                         
-                        TextField(placeholder, text: $text)
+                        TextField(placeholder, text: $text, selection: $selection)
                             .focused(isFocused)
                             .submitLabel(.done)
                             .autocorrectionDisabled()
                             .fixedSize(horizontal: !isFocused.wrappedValue && text.isEmpty, vertical: false)
+                            .onChange(of: isFocused.wrappedValue) { _, focused in
+                                guard focused, !text.isEmpty else { return }
+                                
+                                selection = TextSelection(range: text.startIndex..<text.endIndex)
+                            }
                         
                         if !text.isEmpty {
                             Button {
                                 text = ""
+                                isFocused.wrappedValue = true
+                                selection = nil
                             } label: {
                                 Image(systemName: "xmark.circle.fill")
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.primary)
                             }
+                            .accessibilityLabel("Clear search")
                         }
                     }
-                    .frame(height: 44)
+                    .frame(height: 40)
                     .padding(.horizontal, 14)
                     .glassEffect(.regular.interactive(), in: .capsule)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Clear search")
                 
                 if isFocused.wrappedValue || !text.isEmpty {
                     Button {
                         text = ""
                         isFocused.wrappedValue = false
+                        selection = nil
                     } label: {
                         Image(systemName: "xmark")
                             .font(.headline)
                             .foregroundStyle(Color.primary)
                     }
-                    .frame(width: 44, height: 44)
+                    .frame(width: 40, height: 40)
                     .glassEffect(.regular.interactive(), in: .circle)
                     .accessibilityLabel("Cancel search")
                 }
@@ -64,8 +73,13 @@ struct GlassSearchBar: View {
     }
 }
 
-//#Preview {
-//    @Previewable @State var searchText = ""
-//    var isFocused: FocusState<Bool>.Binding
-//    GlassSearchBar(text: $searchText, isFocused: isFocused)
-//}
+#Preview {
+    @Previewable @State var searchText = ""
+    @Previewable @FocusState var isFocused: Bool
+
+    GlassSearchBar(
+        text: $searchText,
+        isFocused: $isFocused
+    )
+    .padding()
+}

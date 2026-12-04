@@ -101,7 +101,13 @@ struct SearchView: View {
     }
 }
 
-//#Preview {
-//    var isFocused: FocusState<Bool>.Binding
-//    SearchView(isFocused: isFocused)
-//}
+#Preview {
+    @Previewable @FocusState var isFocused: Bool
+
+    NavigationStack {
+        SearchView(isFocused: $isFocused)
+            .navigationDestination(for: DictionaryEntrySummary.self) { entry in
+                DictionaryEntryView(summary: entry)
+            }
+    }
+}
