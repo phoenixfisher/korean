@@ -39,15 +39,15 @@ struct ContentView: View {
                 }
             }
             
-            Tab("Study", systemImage: "chart.xyaxis.line", value: .study) {
-                NavigationStack {
-                    StudyView()
-                }
-            }
-            
             Tab("Lists", systemImage: "list.bullet", value: .lists) {
                 NavigationStack {
                     ListsView()
+                }
+            }
+            
+            Tab("Study", systemImage: "chart.xyaxis.line", value: .study) {
+                NavigationStack {
+                    StudyView()
                 }
             }
             
