@@ -14,7 +14,7 @@ struct ReferencesView: View {
                 NavigationLink {
                     reference.view
                 } label: {
-                    Text(reference.displayName)
+                    Label(reference.displayName, systemImage: reference.symbolName)
                 }
                 .buttonStyle(.plain)
             }

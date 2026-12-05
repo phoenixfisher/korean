@@ -28,6 +28,17 @@ enum References: CaseIterable, Identifiable {
         }
     }
     
+    var symbolName: String {
+        switch self {
+        case .topik: "graduationcap"
+        case .hanja: "character.book.closed"
+        case .hangeul: "character"
+        case .partsOfSpeech: "textformat.abc"
+        case .topics: "square.grid.2x2"
+        case .tips: "lightbulb"
+        }
+    }
+    
     @ViewBuilder
     var view: some View {
         switch self {
