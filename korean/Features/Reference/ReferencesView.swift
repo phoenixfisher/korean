@@ -10,7 +10,7 @@ import SwiftUI
 struct ReferencesView: View {
     var body: some View {
         List {
-            ForEach(References.allCases) { reference in
+            ForEach(Reference.allCases) { reference in
                 NavigationLink {
                     reference.view
                 } label: {

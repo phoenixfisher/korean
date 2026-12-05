@@ -1,5 +1,5 @@
 //
-//  References.swift
+//  Reference.swift
 //  korean
 //
 //  Created by Phoenix Fisher on 12/5/26.
@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-enum References: CaseIterable, Identifiable {
+enum Reference: CaseIterable, Identifiable {
     var id: Self { self }
     
     case topik
