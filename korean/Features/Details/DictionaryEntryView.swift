@@ -10,6 +10,8 @@ import SwiftData
 
 struct DictionaryEntryView: View {
     let summary: DictionaryEntrySummary
+    let shouldRecordHistory: Bool
+    
     private let dictionary = DictionaryStore()
     
     @Environment(\.modelContext) private var modelContext
@@ -25,8 +27,9 @@ struct DictionaryEntryView: View {
     private var record: EntryRecord? { matchingRecords.first }
     private var isFavorite: Bool { record?.favoritedAt != nil }
     
-    init(summary: DictionaryEntrySummary) {
+    init(summary: DictionaryEntrySummary, shouldRecordHistory: Bool = true) {
         self.summary = summary
+        self.shouldRecordHistory = shouldRecordHistory
 
         _matchingRecords = Query(
             filter: #Predicate<EntryRecord> { record in
@@ -209,7 +212,9 @@ struct DictionaryEntryView: View {
             let loadedEntry = try await dictionary.entry(id: summary.id)
             try Task.checkCancellation()
             entry = loadedEntry
-            recordHistory()
+            if shouldRecordHistory {
+                recordHistory()
+            }
         } catch is CancellationError {
             return
         } catch {

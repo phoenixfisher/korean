@@ -19,6 +19,18 @@ struct HistoryListView: View {
         order: .reverse
     ) private var records: [EntryRecord]
     
+    private var recordsByDay: [(date: Date, records: [EntryRecord])] {
+        let calendar = Calendar.current
+        
+        let groupedRecords = Dictionary(grouping: records) { record in
+            calendar.startOfDay(for: record.lastViewedAt ?? .distantPast)
+        }
+
+        return groupedRecords
+            .map { (date: $0.key, records: $0.value) }
+            .sorted { $0.date > $1.date }
+    }
+    
     @State private var confirmClear: Bool = false
     
     var body: some View {
@@ -28,28 +40,37 @@ struct HistoryListView: View {
                 ContentUnavailableView("Search History is Empty", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90", description: message)
             } else {
                 List {
-                    Section {
-                        ForEach(records) { record in
-                            let summary = record.summary
+                    ForEach(recordsByDay, id: \.date) { group in
+                        Section {
+                            ForEach(group.records) { record in
+                                let summary = record.summary
 
-                            NavigationLink {
-                                DictionaryEntryView(summary: summary)
-                            } label: {
-                                EntryNavLabelView(entry: summary)
-                            }
-                        }
-                        .onDelete { offsets in
-                            for index in offsets {
-                                let record = records[index]
-                                record.lastViewedAt = nil
-                                
-                                if record.favoritedAt == nil {
-                                    modelContext.delete(record)
+                                NavigationLink {
+                                    DictionaryEntryView(summary: summary, shouldRecordHistory: false)
+                                } label: {
+                                    EntryNavLabelView(entry: summary)
                                 }
                             }
+                            .onDelete { offsets in
+                                for index in offsets {
+                                    let record = group.records[index]
+                                    record.lastViewedAt = nil
+
+                                    if record.favoritedAt == nil {
+                                        modelContext.delete(record)
+                                    }
+                                }
+                            }
+                        } header: {
+                            let date = group.date
+                            if Calendar.current.isDateInToday(date) {
+                                Text("Today")
+                            } else if Calendar.current.isDateInYesterday(date) {
+                                Text("Yesterday")
+                            } else {
+                                Text(date, format: .dateTime.weekday(.abbreviated).month(.wide).day())
+                            }
                         }
-                    } header: {
-                        Text("Find words that you've already searched up here.")
                     }
                 }
                 .listStyle(.plain)
