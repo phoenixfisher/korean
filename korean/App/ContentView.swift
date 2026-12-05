@@ -51,9 +51,9 @@ struct ContentView: View {
                 }
             }
             
-            Tab("Reference", systemImage: "books.vertical", value: .reference) {
+            Tab("References", systemImage: "books.vertical", value: .reference) {
                 NavigationStack {
-                    ReferenceView()
+                    ReferencesView()
                 }
             }
         }
