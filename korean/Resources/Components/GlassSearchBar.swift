@@ -46,7 +46,7 @@ struct GlassSearchBar: View {
                             .accessibilityLabel("Clear search")
                         }
                     }
-                    .frame(height: 40)
+                    .frame(height: 44)
                     .padding(.horizontal, 14)
                     .contentShape(.interaction, Capsule())
                     .glassEffect(.regular.interactive(), in: .capsule)
@@ -63,7 +63,7 @@ struct GlassSearchBar: View {
                             .font(.headline)
                             .foregroundStyle(Color.primary)
                     }
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
                     .glassEffect(.regular.interactive(), in: .circle)
                     .accessibilityLabel("Cancel search")
                 }
