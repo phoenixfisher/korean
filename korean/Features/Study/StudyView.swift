@@ -39,61 +39,73 @@ struct StudyView: View {
     
     var body: some View {
         ScrollView {
-            NavigationLink {
-                StudyModeView(mode: currentMode)
-            } label: {
-                HStack {
-                    Text(currentMode != nil ? "Continue Review" : "Start Studying")
-                    Spacer()
-                    Image(systemName: "chevron.right")
+            VStack(spacing: 16) {
+                NavigationLink {
+                    StudyModeView(mode: currentMode)
+                } label: {
+                    HStack {
+                        Text(currentMode != nil ? "Continue Review" : "Start Studying")
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                    }
+                    .padding(.vertical, 8)
                 }
-            }
-            .buttonStyle(.glassProminent)
-            
-            // Study modes
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Study Modes")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                .buttonStyle(.glassProminent)
+                
+                // Study modes
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Study Modes")
+                        .font(.headline)
 
-                VStack(spacing: 0) {
-                    ForEach(StudyMode.allCases) { mode in
-                        NavigationLink {
-                            StudyModeView(mode: mode)
-                        } label: {
-                            HStack {
-                                Label(mode.displayName, systemImage: mode.symbol)
+                    VStack(spacing: 0) {
+                        ForEach(StudyMode.allCases) { mode in
+                            NavigationLink {
+                                StudyModeView(mode: mode)
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: mode.symbol)
+                                        .frame(width: 20)
+                                    Text(mode.displayName)
 
-                                Spacer()
+                                    Spacer()
 
-                                Image(systemName: "chevron.right")
-                                    .foregroundStyle(.tertiary)
+                                    Image(systemName: "chevron.right")
+                                        .foregroundStyle(.tertiary)
+                                }
+                                .padding()
+                                .contentShape(Rectangle())
                             }
-                            .padding()
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
+                            .buttonStyle(.plain)
 
-                        if mode != StudyMode.allCases.last {
-                            Divider()
-                                .padding(.leading, 48)
+                            if mode != StudyMode.allCases.last {
+                                Divider()
+                                    .padding(.leading, 48)
+                            }
                         }
                     }
+                    .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16))
+                }
+                
+                NavigationLink {
+                    StudyProgressView()
+                } label: {
+                    HStack {
+                        Text("Your Progress")
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                    }
+                    .padding()
                 }
                 .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16))
             }
-            
-            NavigationLink {
-                StudyProgressView()
-            } label: {
-                HStack {
-                    Text("Your Progress")
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                }
-            }
-            .buttonStyle(.bordered)
+            .padding(.horizontal)
         }
         .navigationTitle("Study")
+    }
+}
+
+#Preview {
+    NavigationStack {
+        StudyView()
     }
 }
