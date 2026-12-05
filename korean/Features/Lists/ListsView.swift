@@ -75,7 +75,7 @@ struct ListsView: View {
         }
         .listStyle(.plain)
         .navigationTitle("Lists")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             if !userLists.isEmpty {
                 ToolbarItem(placement: .topBarLeading) {
