@@ -132,6 +132,7 @@ struct HistoryListView: View {
                                         modelContext.delete(record)
                                     }
                                 }
+                                editMode = .inactive
                             }
                         } message: {
                             Text("This action will clear your entire search history and cannot be undone.")
@@ -155,16 +156,7 @@ struct HistoryListView: View {
             .filter { selectedEntryIDs.contains($0.entryID) }
             .map(\.summary)
 
-        var items = list.items
-        let existingIDs = Set(items.map(\.id))
-
-        items.append(
-            contentsOf: selectedEntries.filter {
-                !existingIDs.contains($0.id)
-            }
-        )
-
-        list.items = items
+        list.add(selectedEntries)
         selectedEntryIDs.removeAll()
         editMode = .inactive
     }

@@ -80,12 +80,7 @@ struct UserListView: View {
 
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    if !editMode.isEditing && !list.items.isEmpty {
-                        Button("Select", systemImage: "checkmark.circle") {
-                            selectedEntryIDs.removeAll()
-                            editMode = .active
-                        }
-                    } else {
+                    if editMode.isEditing {
                         Button {
                             toggleSelectedFavorites()
                         } label: {
@@ -104,6 +99,11 @@ struct UserListView: View {
                             }
                         }
                         .disabled(selectedEntries.isEmpty || otherLists.isEmpty)
+                    } else if !list.items.isEmpty {
+                        Button("Select", systemImage: "checkmark.circle") {
+                            selectedEntryIDs.removeAll()
+                            editMode = .active
+                        }
                     }
                     
                     Divider()
@@ -139,6 +139,7 @@ struct UserListView: View {
                 ) {
                     Button("Clear List", role: .destructive) {
                         list.items = []
+                        editMode = .inactive
                     }
                 } message: {
                     Text("Every entry will be removed from this list. The dictionary entries themselves won’t be deleted.")
@@ -156,16 +157,7 @@ struct UserListView: View {
     }
     
     private func addSelectedEntries(to list: UserList) {
-        var items = list.items
-        let existingIDs = Set(items.map(\.id))
-
-        items.append(
-            contentsOf: selectedEntries.filter {
-                !existingIDs.contains($0.id)
-            }
-        )
-
-        list.items = items
+        list.add(selectedEntries)
         selectedEntryIDs.removeAll()
         editMode = .inactive
     }

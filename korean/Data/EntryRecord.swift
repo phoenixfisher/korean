@@ -57,4 +57,17 @@ final class UserList {
         self.addedAt = Date()
         self.sortOrder = sortOrder
     }
+    
+    func add(_ entries: [DictionaryEntrySummary]) {
+        var updatedItems = items
+        let existingIDs = Set(updatedItems.map(\.id))
+        
+        updatedItems.append(
+            contentsOf: entries.filter {
+                !existingIDs.contains($0.id)
+            }
+        )
+        
+        items = updatedItems
+    }
 }

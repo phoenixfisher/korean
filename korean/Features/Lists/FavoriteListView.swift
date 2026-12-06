@@ -28,10 +28,6 @@ struct FavoriteListView: View {
                 ContentUnavailableView("No Favorites", systemImage: "heart", description: Text("Entries you favorite will appear here."))
             } else {
                 List(selection: $selectedEntryIDs) {
-                    Section { } header: {
-                        Text("Find all the entries you've marked as a favorite here.")
-                    }
-                    
                     Section {
                         ForEach(favorites) { favorite in
                             NavigationLink {
@@ -51,6 +47,8 @@ struct FavoriteListView: View {
                                 }
                             }
                         }
+                    } header: {
+                        Text("Find all the entries you've marked as a favorite here.")
                     }
                 }
                 .listStyle(.plain)
@@ -89,7 +87,6 @@ struct FavoriteListView: View {
                             Button("Clear All", systemImage: "trash", role: .destructive) {
                                 confirmClear = true
                             }
-                            .disabled(favorites.isEmpty)
                         } label: {
                             Image(systemName: "ellipsis")
                         }
@@ -106,6 +103,7 @@ struct FavoriteListView: View {
                                         modelContext.delete(record)
                                     }
                                 }
+                                editMode = .inactive
                             }
                         } message: {
                             Text("This action will remove every entry from your favorites and cannot be undone.")
@@ -129,16 +127,7 @@ struct FavoriteListView: View {
             .filter { selectedEntryIDs.contains($0.entryID) }
             .map(\.summary)
 
-        var items = list.items
-        let existingIDs = Set(items.map(\.id))
-
-        items.append(
-            contentsOf: selectedEntries.filter {
-                !existingIDs.contains($0.id)
-            }
-        )
-
-        list.items = items
+        list.add(selectedEntries)
         selectedEntryIDs.removeAll()
         editMode = .inactive
     }
