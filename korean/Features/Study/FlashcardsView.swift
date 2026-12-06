@@ -11,6 +11,11 @@ import SwiftData
 struct FlashcardsView: View {
     @State private var session: FlashcardSession
     
+    @State private var dragOffset: CGSize = .zero
+    @State private var isDismissing = false
+
+    private let swipeThreshold: CGFloat = 100
+    
     init(session: FlashcardSession) {
         _session = State(initialValue: session)
     }
@@ -61,6 +66,30 @@ struct FlashcardsView: View {
                                 session.toggleAnswer()
                             }
                         }
+                        .offset(dragOffset)
+                        .rotationEffect(.degrees(Double(dragOffset.width / 25)))
+                        .zIndex(1)
+                        .simultaneousGesture(
+                            DragGesture(minimumDistance: 15)
+                                .onChanged { value in
+                                    dragOffset = value.translation
+                                }
+                                .onEnded { value in
+                                    let projectedOffset = value.predictedEndTranslation
+
+                                    guard abs(projectedOffset.width) >= swipeThreshold else {
+                                        withAnimation(.spring(duration: 0.3)) {
+                                            dragOffset = .zero
+                                        }
+                                        return
+                                    }
+
+                                    submitAnswer(
+                                        projectedOffset.width > 0 ? .correct : .wrong,
+                                        direction: projectedOffset
+                                    )
+                                }
+                        )
                         
                         HStack {
                             Button {
@@ -98,13 +127,39 @@ struct FlashcardsView: View {
                         }
                         .padding(.horizontal, 24)
                     }
-                    .padding()
+                    .padding([.horizontal, .bottom])
                 }
             }
         }
         .navigationTitle(session.listName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .tabBar)
+    }
+    
+    private func submitAnswer(_ answer: FlashcardSession.Answer, direction: CGSize) {
+        guard !isDismissing else { return }
+        isDismissing = true
+
+        let magnitude = max(
+            sqrt(direction.width * direction.width + direction.height * direction.height), 1
+        )
+
+        let destination = CGSize(
+            width: direction.width / magnitude * 700,
+            height: direction.height / magnitude * 700
+        )
+
+        withAnimation(.easeOut(duration: 0.2)) {
+            dragOffset = destination
+        }
+
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(200))
+
+            session.answer(answer)
+            dragOffset = .zero
+            isDismissing = false
+        }
     }
 }
 
@@ -182,10 +237,10 @@ struct FlashcardCardView: View {
 #Preview {
     FlashcardsView(session: FlashcardSession(listName: "Example", cards: [
         DictionaryEntrySummary(id: 1, title: "한국어", subtext: "Korean"),
-        DictionaryEntrySummary(id: 1, title: "일본어", subtext: "Japanese"),
-        DictionaryEntrySummary(id: 1, title: "중국어", subtext: "Chinese"),
-        DictionaryEntrySummary(id: 1, title: "태국어", subtext: "Thai"),
-        DictionaryEntrySummary(id: 1, title: "한국", subtext: "Korea"),
-        DictionaryEntrySummary(id: 1, title: "왜", subtext: "Why")
+        DictionaryEntrySummary(id: 2, title: "일본어", subtext: "Japanese"),
+        DictionaryEntrySummary(id: 3, title: "중국어", subtext: "Chinese"),
+        DictionaryEntrySummary(id: 4, title: "태국어", subtext: "Thai"),
+        DictionaryEntrySummary(id: 5, title: "한국", subtext: "Korea"),
+        DictionaryEntrySummary(id: 6, title: "왜", subtext: "Why")
     ]))
 }
