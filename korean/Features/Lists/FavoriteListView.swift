@@ -12,9 +12,7 @@ struct FavoriteListView: View {
     @Environment(\.modelContext) private var modelContext
     
     @Query(
-        filter: #Predicate<EntryRecord> { record in
-            record.favoritedAt != nil
-        },
+        filter: #Predicate<EntryRecord> { $0.favoritedAt != nil },
         sort: \EntryRecord.favoritedAt,
         order: .reverse
     ) private var favorites: [EntryRecord]

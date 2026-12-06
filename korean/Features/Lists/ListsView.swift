@@ -11,8 +11,7 @@ import SwiftData
 struct ListsView: View {
     @Environment(\.modelContext) private var modelContext
     
-    @Query(sort: \UserList.sortOrder)
-    private var userLists: [UserList]
+    @Query(sort: \UserList.sortOrder) private var userLists: [UserList]
     
     @State private var createNewList: Bool = false
     @State private var newListTitle: String = ""

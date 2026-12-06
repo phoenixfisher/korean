@@ -8,37 +8,41 @@
 import SwiftUI
 import SwiftData
 
+private struct StudyList: Identifiable {
+    enum ID: Hashable {
+        case favorites
+        case user(UUID)
+    }
+
+    let id: ID
+    let name: String
+    let cards: [DictionaryEntrySummary]
+}
+
 struct StudyView: View {
-    @State private var currentMode: StudyMode?
+    // Query user lists and favorites
+    @Query(sort: \UserList.sortOrder) private var userLists: [UserList]
     @Query(
-        filter: #Predicate<EntryRecord> { record in
-            record.favoritedAt != nil
-        },
+        filter: #Predicate<EntryRecord> { $0.favoritedAt != nil },
         sort: \EntryRecord.favoritedAt,
         order: .reverse
     ) private var favorites: [EntryRecord]
+    private var favoriteList: [DictionaryEntrySummary] { favorites.map(\.summary).shuffled() }
     
-    private var favoriteCards: [DictionaryEntrySummary] {
-        var list: [DictionaryEntrySummary] = []
-        for favorite in favorites {
-            list.append(favorite.summary)
-        }
-        return list
+    private var studyLists: [StudyList] {
+        let favoriteList = StudyList(id: .favorites, name: "Favorites", cards: favorites.map(\.summary))
+        let customLists = userLists.map { StudyList(id: .user($0.id), name: $0.name, cards: $0.items) }
+        return [favoriteList] + customLists
     }
     
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
                 NavigationLink {
-                    FlashcardsView(
-                        session: FlashcardSession(
-                            listName: "Favorites",
-                            cards: favoriteCards.shuffled()
-                        )
-                    )
+                    AutomaticStudyView()
                 } label: {
                     HStack {
-                        Text(currentMode != nil ? "Continue Review" : "Start Studying")
+                        Text("Start Studying")
                         Spacer()
                         Image(systemName: "chevron.right")
                     }
@@ -53,16 +57,23 @@ struct StudyView: View {
 
                     VStack(spacing: 0) {
                         ForEach(StudyMode.allCases) { mode in
-                            NavigationLink {
-                                StudyModeView(mode: mode)
+                            Menu {
+                                Text("Choose a list to study")
+                                ForEach(studyLists) { list in
+                                    NavigationLink {
+                                        switch mode {
+                                        case .flashcards: FlashcardsView(session: FlashcardSession(listName: list.name, cards: list.cards))
+                                        default: StudyModeView()
+                                        }
+                                    } label: {
+                                        Text(list.name)
+                                    }
+                                }
                             } label: {
                                 HStack(spacing: 12) {
-                                    Image(systemName: mode.symbol)
-                                        .frame(width: 20)
+                                    Image(systemName: mode.symbol).frame(width: 20)
                                     Text(mode.displayName)
-
                                     Spacer()
-
                                     Image(systemName: "chevron.right")
                                         .foregroundStyle(.tertiary)
                                 }

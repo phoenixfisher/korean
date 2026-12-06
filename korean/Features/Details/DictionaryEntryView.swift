@@ -31,11 +31,7 @@ struct DictionaryEntryView: View {
         self.summary = summary
         self.shouldRecordHistory = shouldRecordHistory
 
-        _matchingRecords = Query(
-            filter: #Predicate<EntryRecord> { record in
-                record.entryID == summary.id
-            }
-        )
+        _matchingRecords = Query(filter: #Predicate<EntryRecord> { $0.entryID == summary.id })
     }
     
     var body: some View {

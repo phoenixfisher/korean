@@ -12,19 +12,14 @@ struct HistoryListView: View {
     @Environment(\.modelContext) private var modelContext
     
     @Query(
-        filter: #Predicate<EntryRecord> { record in
-            record.lastViewedAt != nil
-        },
+        filter: #Predicate<EntryRecord> { $0.lastViewedAt != nil },
         sort: \EntryRecord.lastViewedAt,
         order: .reverse
     ) private var records: [EntryRecord]
     
     private var recordsByDay: [(date: Date, records: [EntryRecord])] {
         let calendar = Calendar.current
-        
-        let groupedRecords = Dictionary(grouping: records) { record in
-            calendar.startOfDay(for: record.lastViewedAt ?? .distantPast)
-        }
+        let groupedRecords = Dictionary(grouping: records) {  calendar.startOfDay(for: $0.lastViewedAt ?? .distantPast) }
 
         return groupedRecords
             .map { (date: $0.key, records: $0.value) }
