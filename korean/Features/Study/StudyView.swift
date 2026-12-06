@@ -7,7 +7,6 @@
 
 import SwiftUI
 import SwiftData
-import Charts
 
 private struct StudyList: Identifiable {
     enum ID: Hashable {
@@ -33,7 +32,6 @@ struct StudyView: View {
     ) private var favorites: [EntryRecord]
     
     @State private var showMasteryExplanation: Bool = false
-    @State private var selectedLevel: MasteryLevel?
     
     private var studyLists: [StudyList] {
         let favoriteList = StudyList(id: .favorites, name: "Favorites", cards: favorites.map(\.summary))
@@ -58,10 +56,6 @@ struct StudyView: View {
                 from: studyReviews
             )
         }
-    }
-
-    private var masteryCounts: [MasteryLevel: Int] {
-        masteryWords.mapValues(\.count)
     }
     
     var body: some View {
@@ -143,16 +137,9 @@ struct StudyView: View {
             .padding(.vertical)
             .padding(.horizontal, 20)
         }
-        .navigationDestination(item: $selectedLevel) { level in
-            MasteryWordsView(
-                level: level,
-                words: masteryWords[level, default: []]
-            )
-        }
         .fullScreenCover(isPresented: $showMasteryExplanation) {
             NavigationStack {
                 MasteryExplanationView()
-                    .interactiveDismissDisabled()
                     .toolbar {
                         ToolbarItem {
                             Button(role: .close) {
