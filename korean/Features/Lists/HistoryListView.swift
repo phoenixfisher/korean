@@ -11,7 +11,7 @@ import SwiftData
 struct HistoryListView: View {
     @Environment(\.modelContext) private var modelContext
     
-    @Query private var userLists: [UserList]
+    @Query(sort: \UserList.sortOrder) private var userLists: [UserList]
     @Query(
         filter: #Predicate<EntryRecord> { $0.lastViewedAt != nil },
         sort: \EntryRecord.lastViewedAt,
@@ -90,7 +90,7 @@ struct HistoryListView: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             if !editMode.isEditing {
-                                Button("Select") {
+                                Button("Select", systemImage: "checkmark.circle") {
                                     selectedEntryIDs.removeAll()
                                     editMode = .active
                                 }
@@ -99,13 +99,13 @@ struct HistoryListView: View {
                                     toggleSelectedFavorites()
                                 } label: {
                                     Label(
-                                        allSelectedAreFavorites ? "Unfavorite" : "Add to Favorites",
+                                        allSelectedAreFavorites ? "Unfavorite" : "Favorite",
                                         systemImage: allSelectedAreFavorites ? "heart.slash" : "heart"
                                     )
                                 }
                                 .disabled(selectedEntryIDs.isEmpty)
                                 
-                                Menu("Add to List") {
+                                Menu("Add to List", systemImage: "plus") {
                                     ForEach(userLists) { list in
                                         Button(list.name) {
                                             addSelectedEntries(to: list)
@@ -117,7 +117,7 @@ struct HistoryListView: View {
                             
                             Divider()
                             
-                            Button("Clear All", role: .destructive) {
+                            Button("Clear All", systemImage: "trash", role: .destructive) {
                                 confirmClear = true
                             }
                         } label: {

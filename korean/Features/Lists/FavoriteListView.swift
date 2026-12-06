@@ -11,7 +11,7 @@ import SwiftData
 struct FavoriteListView: View {
     @Environment(\.modelContext) private var modelContext
     
-    @Query private var userLists: [UserList]
+    @Query(sort: \UserList.sortOrder) private var userLists: [UserList]
     @Query(
         filter: #Predicate<EntryRecord> { $0.favoritedAt != nil },
         sort: \EntryRecord.favoritedAt,
@@ -62,12 +62,12 @@ struct FavoriteListView: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             if !editMode.isEditing {
-                                Button("Select") {
+                                Button("Select", systemImage: "checkmark.circle") {
                                     selectedEntryIDs.removeAll()
                                     editMode = .active
                                 }
                             } else {
-                                Menu("Add to List") {
+                                Menu("Add to List", systemImage: "plus") {
                                     ForEach(userLists) { list in
                                         Button(list.name) {
                                             addSelectedEntries(to: list)
@@ -86,7 +86,7 @@ struct FavoriteListView: View {
                                 .disabled(selectedEntryIDs.isEmpty)
                             }
                             
-                            Button("Clear", role: .destructive) {
+                            Button("Clear All", systemImage: "trash", role: .destructive) {
                                 confirmClear = true
                             }
                             .disabled(favorites.isEmpty)
