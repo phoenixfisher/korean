@@ -38,18 +38,6 @@ struct StudyView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                NavigationLink {
-                    AutomaticStudyView()
-                } label: {
-                    HStack {
-                        Text("Quick Set Study")
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                    }
-                    .padding(.vertical, 8)
-                }
-                .buttonStyle(.glassProminent)
-                
                 // Study modes
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Study Modes")
@@ -106,6 +94,19 @@ struct StudyView: View {
             .padding(.horizontal)
         }
         .navigationTitle("Study")
+        .navigationBarTitleDisplayMode(.large)
+        .safeAreaInset(edge: .bottom) {
+            NavigationLink {
+                AutomaticStudyView()
+            } label: {
+                Label("Quick Study", systemImage: "tornado")
+                    .padding(.vertical, 10)
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .buttonStyle(.glassProminent)
+            .padding(.vertical)
+            .padding(.horizontal, 20)
+        }
     }
 }
 
