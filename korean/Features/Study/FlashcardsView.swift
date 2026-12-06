@@ -62,32 +62,22 @@ struct FlashcardsView: View {
                         }
 
                         FlashcardCardView(card: card, isFlipped: session.isAnswerShowing) {
-                            withAnimation(.easeInOut(duration: 0.35)) {
-                                session.toggleAnswer()
-                            }
+                            withAnimation(.easeInOut(duration: 0.35)) { session.toggleAnswer() }
                         }
                         .offset(dragOffset)
                         .rotationEffect(.degrees(Double(dragOffset.width / 25)))
                         .zIndex(1)
                         .simultaneousGesture(
                             DragGesture(minimumDistance: 15)
-                                .onChanged { value in
-                                    dragOffset = value.translation
-                                }
+                                .onChanged { dragOffset = $0.translation }
                                 .onEnded { value in
                                     let projectedOffset = value.predictedEndTranslation
-
                                     guard abs(projectedOffset.width) >= swipeThreshold else {
-                                        withAnimation(.spring(duration: 0.3)) {
-                                            dragOffset = .zero
-                                        }
+                                        withAnimation(.spring(duration: 0.3)) { dragOffset = .zero }
                                         return
                                     }
 
-                                    submitAnswer(
-                                        projectedOffset.width > 0 ? .correct : .wrong,
-                                        direction: projectedOffset
-                                    )
+                                    submitAnswer(projectedOffset.width > 0 ? .correct : .wrong, direction: projectedOffset)
                                 }
                         )
                         
@@ -140,14 +130,8 @@ struct FlashcardsView: View {
         guard !isDismissing else { return }
         isDismissing = true
 
-        let magnitude = max(
-            sqrt(direction.width * direction.width + direction.height * direction.height), 1
-        )
-
-        let destination = CGSize(
-            width: direction.width / magnitude * 700,
-            height: direction.height / magnitude * 700
-        )
+        let magnitude = max(sqrt(direction.width * direction.width + direction.height * direction.height), 1)
+        let destination = CGSize(width: direction.width / magnitude * 700, height: direction.height / magnitude * 700)
 
         withAnimation(.easeOut(duration: 0.2)) {
             dragOffset = destination
@@ -173,11 +157,7 @@ struct FlashcardCardView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 24)
                     .fill(.background.secondary)
-                    .shadow(
-                        color: .black.opacity(0.1),
-                        radius: 10,
-                        y: 5
-                    )
+                    .shadow(color: .black.opacity(0.1), radius: 10, y: 5)
 
                 // Front
                 VStack(spacing: 16) {
@@ -211,18 +191,11 @@ struct FlashcardCardView: View {
                         .foregroundStyle(.secondary)
                 }
                 .padding()
-                .rotation3DEffect(
-                    .degrees(180),
-                    axis: (x: 0, y: 1, z: 0)
-                )
+                .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
                 .opacity(isFlipped ? 1 : 0)
             }
             .frame(maxWidth: .infinity, minHeight: 320)
-            .rotation3DEffect(
-                .degrees(isFlipped ? 180 : 0),
-                axis: (x: 0, y: 1, z: 0),
-                perspective: 0.5
-            )
+            .rotation3DEffect(.degrees(isFlipped ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
