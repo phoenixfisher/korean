@@ -16,8 +16,13 @@ struct FlashcardsView: View {
     
     private var dragTintColor: Color { dragOffset.width >= 0 ? .accentColor : .red }
     private var dragTintOpacity: Double { min(Double(abs(dragOffset.width) / swipeThreshold), 1) * 0.3 }
+    private var isPastSwipeThreshold: Bool { abs(dragOffset.width) >= swipeThreshold }
 
-    private let swipeThreshold: CGFloat = 100
+    private let swipeThreshold: CGFloat = 120
+    
+    private var dragProgress: CGFloat {
+        min(abs(dragOffset.width) / swipeThreshold, 1)
+    }
     
     init(session: FlashcardSession) {
         _session = State(initialValue: session)
@@ -64,39 +69,76 @@ struct FlashcardsView: View {
                             .frame(height: 4)
                         }
 
-                        FlashcardCardView(card: card, isFlipped: session.isAnswerShowing) {
-                            withAnimation(.easeInOut(duration: 0.35)) { session.toggleAnswer() }
-                        }
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 24)
-                                .fill(dragTintColor.opacity(dragTintOpacity))
+                        ZStack {
+                            if let nextCard = session.nextCard {
+                                FlashcardCardView(
+                                    card: nextCard,
+                                    isFlipped: false,
+                                    onFlip: {}
+                                )
+                                .scaleEffect(0.94 + (0.06 * dragProgress))
+                                .offset(y: 14 * (1 - dragProgress))
                                 .allowsHitTesting(false)
-                        }
-                        .offset(dragOffset)
-                        .rotationEffect(.degrees(Double(dragOffset.width / 25)))
-                        .zIndex(1)
-                        .highPriorityGesture(
-                            DragGesture(minimumDistance: 15)
-                                .onChanged { value in
-                                    guard !isDismissing else { return }
-                                    dragOffset = value.translation
-                                }
-                                .onEnded { value in
-                                    let projectedOffset = value.predictedEndTranslation
+                                .accessibilityHidden(true)
+                            }
 
-                                    guard abs(projectedOffset.width) >= swipeThreshold else {
-                                        withAnimation(.spring(duration: 0.3)) {
-                                            dragOffset = .zero
+                            FlashcardCardView(
+                                card: card,
+                                isFlipped: session.isAnswerShowing
+                            ) {
+                                withAnimation(.easeInOut(duration: 0.35)) {
+                                    session.toggleAnswer()
+                                }
+                            }
+                            .overlay {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 24)
+                                        .fill(dragTintColor.opacity(dragTintOpacity))
+
+                                    if isPastSwipeThreshold {
+                                        ZStack {
+                                            Color.clear
+                                                .frame(width: 80, height: 80)
+                                                .glassEffect(.regular.tint(dragTintColor), in: Circle())
+
+                                            Image(systemName: dragOffset.width >= 0 ? "checkmark" : "xmark")
+                                                .font(.title.bold())
+                                                .foregroundStyle(.white)
                                         }
-                                        return
+                                        .frame(width: 80, height: 80)
+                                        .transition(.scale(scale: 0.65).combined(with: .opacity))
                                     }
-
-                                    submitAnswer(
-                                        projectedOffset.width > 0 ? .correct : .wrong,
-                                        direction: projectedOffset
-                                    )
                                 }
-                        )
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                                .animation(.bouncy, value: isPastSwipeThreshold)
+                            }
+                            .offset(dragOffset)
+                            .rotationEffect(.degrees(Double(dragOffset.width / 25)))
+                            .zIndex(1)
+                            .highPriorityGesture(
+                                DragGesture(minimumDistance: 15)
+                                    .onChanged { value in
+                                        guard !isDismissing else { return }
+                                        dragOffset = value.translation
+                                    }
+                                    .onEnded { value in
+                                        let projectedOffset = value.predictedEndTranslation
+
+                                        guard abs(projectedOffset.width) >= swipeThreshold else {
+                                            withAnimation(.spring(duration: 0.3)) {
+                                                dragOffset = .zero
+                                            }
+                                            return
+                                        }
+
+                                        submitAnswer(
+                                            projectedOffset.width > 0 ? .correct : .wrong,
+                                            direction: projectedOffset
+                                        )
+                                    }
+                            )
+                        }
                         
                         HStack {
                             Button {
@@ -141,6 +183,12 @@ struct FlashcardsView: View {
         .navigationTitle(session.listName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .tabBar)
+        .sensoryFeedback(
+            .impact(weight: .medium),
+            trigger: isPastSwipeThreshold
+        ) { oldValue, newValue in
+            !oldValue && newValue
+        }
     }
     
     private func submitAnswer(_ answer: FlashcardSession.Answer, direction: CGSize) {

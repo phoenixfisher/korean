@@ -34,6 +34,12 @@ struct FlashcardSession {
         return Double(currentIndex) / Double(cards.count)
     }
     
+    var nextCard: DictionaryEntrySummary? {
+        let nextIndex = currentIndex + 1
+        guard cards.indices.contains(nextIndex) else { return nil }
+        return cards[nextIndex]
+    }
+    
     // Mutating functions
     mutating func toggleAnswer() { isAnswerShowing.toggle() }
     mutating func answer(_ answer: Answer) {
