@@ -48,7 +48,7 @@ struct FlashcardsView: View {
                         }
                         
                         HStack {
-                            Button {
+                            Button(role: .destructive) {
                                 session.answer(.wrong)
                             } label: {
                                 Image(systemName: "xmark")
