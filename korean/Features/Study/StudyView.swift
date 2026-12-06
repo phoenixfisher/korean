@@ -32,6 +32,8 @@ struct StudyView: View {
         order: .reverse
     ) private var favorites: [EntryRecord]
     
+    @State private var showMasteryExplanation: Bool = false
+    
     private var studyLists: [StudyList] {
         let favoriteList = StudyList(id: .favorites, name: "Favorites", cards: favorites.map(\.summary))
         let customLists = userLists.map { StudyList(id: .user($0.id), name: $0.name, cards: $0.items) }
@@ -67,8 +69,8 @@ struct StudyView: View {
 
                         Spacer()
 
-                        NavigationLink {
-                            MasteryExplanationView()
+                        Button {
+                            showMasteryExplanation = true
                         } label: {
                             Image(systemName: "info.circle")
                         }
@@ -151,6 +153,19 @@ struct StudyView: View {
             .buttonStyle(.glassProminent)
             .padding(.vertical)
             .padding(.horizontal, 20)
+        }
+        .fullScreenCover(isPresented: $showMasteryExplanation) {
+            NavigationStack {
+                MasteryExplanationView()
+                    .interactiveDismissDisabled()
+                    .toolbar {
+                        ToolbarItem {
+                            Button(role: .close) {
+                                showMasteryExplanation = false
+                            }
+                        }
+                    }
+            }
         }
     }
 }

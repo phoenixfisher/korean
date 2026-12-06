@@ -77,7 +77,7 @@ private struct MasteryLevelRow: View {
         HStack(alignment: .top, spacing: 12) {
             Circle()
                 .fill(level.color)
-                .frame(width: 12, height: 12)
+                .frame(width: 18, height: 18)
                 .padding(.top, 5)
                 .accessibilityHidden(true)
 
