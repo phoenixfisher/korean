@@ -33,6 +33,7 @@ struct StudyView: View {
     ) private var favorites: [EntryRecord]
     
     @State private var showMasteryExplanation: Bool = false
+    @State private var selectedLevel: MasteryLevel?
     
     private var studyLists: [StudyList] {
         let favoriteList = StudyList(id: .favorites, name: "Favorites", cards: favorites.map(\.summary))
@@ -41,21 +42,26 @@ struct StudyView: View {
     }
     
     // Mastery helpers
-    private var masteryCounts: [MasteryLevel: Int] {
-        let entryIDs = Set(
-            favorites.map(\.entryID) +
-            userLists.flatMap { $0.items.map(\.id) } +
-            studyReviews.map(\.entryID)
-        )
+    private var masteryWords: [MasteryLevel: [DictionaryEntrySummary]] {
+        let words = favorites.map(\.summary)
+            + userLists.flatMap(\.items)
 
-        return entryIDs.reduce(into: [:]) { counts, entryID in
-            let level = MasteryCalculator.level(
-                for: entryID,
+        let uniqueWords = Dictionary(
+            words.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        ).values
+
+        return Dictionary(grouping: uniqueWords) { word in
+            MasteryCalculator.level(
+                for: word.id,
                 direction: .koreanToMeaning,
                 from: studyReviews
             )
-            counts[level, default: 0] += 1
         }
+    }
+
+    private var masteryCounts: [MasteryLevel: Int] {
+        masteryWords.mapValues(\.count)
     }
     
     var body: some View {
@@ -99,6 +105,34 @@ struct StudyView: View {
                     .chartXAxis { AxisMarks { AxisValueLabel().font(.caption2) } }
                     .chartYAxis(.hidden)
                     .frame(height: 190)
+                    .chartOverlay { proxy in
+                        GeometryReader { geometry in
+                            Rectangle()
+                                .fill(.clear)
+                                .contentShape(Rectangle())
+                                .gesture(
+                                    SpatialTapGesture()
+                                        .onEnded { value in
+                                            let plotFrame = geometry[proxy.plotAreaFrame]
+
+                                            guard plotFrame.contains(value.location) else {
+                                                return
+                                            }
+
+                                            let xPosition = value.location.x - plotFrame.minX
+
+                                            guard
+                                                let name: String = proxy.value(atX: xPosition),
+                                                let level = MasteryLevel(rawValue: name)
+                                            else {
+                                                return
+                                            }
+
+                                            selectedLevel = level
+                                        }
+                                )
+                        }
+                    }
                 }
                 .padding(.vertical, 8)
                 
@@ -153,6 +187,12 @@ struct StudyView: View {
             .buttonStyle(.glassProminent)
             .padding(.vertical)
             .padding(.horizontal, 20)
+        }
+        .navigationDestination(item: $selectedLevel) { level in
+            MasteryWordsView(
+                level: level,
+                words: masteryWords[level, default: []]
+            )
         }
         .fullScreenCover(isPresented: $showMasteryExplanation) {
             NavigationStack {
