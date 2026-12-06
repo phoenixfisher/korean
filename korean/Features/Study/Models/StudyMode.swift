@@ -25,7 +25,7 @@ enum StudyMode: Identifiable, CaseIterable {
     var symbol: String {
         switch self {
         case .flashcards: "rectangle.on.rectangle"
-        case .multipleChoice: "list.bullet.circle"
+        case .multipleChoice: "checklist"
         case .typing: "keyboard"
         case .hanja: "character.book.closed"
         }

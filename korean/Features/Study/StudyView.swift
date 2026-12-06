@@ -38,47 +38,7 @@ struct StudyView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                // Study modes
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Study Modes")
-                        .font(.headline)
-
-                    VStack(spacing: 0) {
-                        ForEach(StudyMode.allCases) { mode in
-                            Menu {
-                                Text("Choose a list to study")
-                                ForEach(studyLists) { list in
-                                    NavigationLink {
-                                        switch mode {
-                                        case .flashcards: FlashcardsView(session: FlashcardSession(listName: list.name, cards: list.cards))
-                                        default: StudyModeView()
-                                        }
-                                    } label: {
-                                        Text(list.name)
-                                    }
-                                }
-                            } label: {
-                                HStack(spacing: 12) {
-                                    Image(systemName: mode.symbol).frame(width: 20)
-                                    Text(mode.displayName)
-                                    Spacer()
-                                    Image(systemName: "chevron.right")
-                                        .foregroundStyle(.tertiary)
-                                }
-                                .padding()
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-
-                            if mode != StudyMode.allCases.last {
-                                Divider()
-                                    .padding(.leading, 48)
-                            }
-                        }
-                    }
-                    .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16))
-                }
-                
+                // Progress analysis
                 NavigationLink {
                     StudyProgressView()
                 } label: {
@@ -90,6 +50,35 @@ struct StudyView: View {
                     .padding()
                 }
                 .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16))
+                
+                // Study modes
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Study Modes")
+                        .font(.headline)
+
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 32) {
+                        ForEach(StudyMode.allCases) { mode in
+                            Menu {
+                                Text(mode.displayName)
+                                ForEach(studyLists) { list in
+                                    NavigationLink {
+                                        switch mode {
+                                        case .flashcards: FlashcardsView(session: FlashcardSession(listName: list.name, cards: list.cards))
+                                        default: StudyModeView()
+                                        }
+                                    } label: {
+                                        Text(list.name)
+                                    }
+                                }
+                            } label: {
+                                Image(systemName: mode.symbol).frame(width: 20)
+                                    .font(.title)
+                                    .padding()
+                            }
+                        }
+                    }
+                    .padding(.vertical)
+                }
             }
             .padding(.horizontal)
         }
