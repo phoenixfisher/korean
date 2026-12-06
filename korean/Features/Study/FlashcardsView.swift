@@ -78,6 +78,7 @@ struct FlashcardsView: View {
         }
         .navigationTitle(session.listName)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarVisibility(.hidden, for: .tabBar)
     }
 }
 
