@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import Charts
 
 private struct StudyList: Identifiable {
     enum ID: Hashable {
@@ -19,59 +20,91 @@ private struct StudyList: Identifiable {
     let cards: [DictionaryEntrySummary]
 }
 
+private extension MasteryLevel {
+    var color: Color {
+        switch self {
+        case .new: .gray
+        case .learning: .orange
+        case .familiar: .blue
+        case .strong: .indigo
+        case .mastered: .green
+        }
+    }
+}
+
 struct StudyView: View {
     // Query user lists and favorites
-    @Query(sort: \StudySessionRecord.startedAt, order: .reverse) private var studySessions: [StudySessionRecord]
     @Query(sort: \UserList.sortOrder) private var userLists: [UserList]
+    @Query(sort: \StudyReviewRecord.reviewedAt)
+    private var studyReviews: [StudyReviewRecord]
+    
     @Query(
         filter: #Predicate<EntryRecord> { $0.favoritedAt != nil },
         sort: \EntryRecord.favoritedAt,
         order: .reverse
     ) private var favorites: [EntryRecord]
     
-    private var todaySessions: [StudySessionRecord] {
-        studySessions.filter {
-            $0.completedAt != nil &&
-            Calendar.current.isDateInToday($0.startedAt)
-        }
-    }
-
-    private var todayCardCount: Int { todaySessions.reduce(0) { $0 + $1.correctCount + $1.wrongCount } }
-
-    private var todayAccuracy: Int {
-        let correct = todaySessions.reduce(0) { $0 + $1.correctCount }
-        let answered = todayCardCount
-        return answered == 0 ? 0 : Int(Double(correct) / Double(answered) * 100)
-    }
-    
-    private var favoriteList: [DictionaryEntrySummary] { favorites.map(\.summary).shuffled() }
     private var studyLists: [StudyList] {
         let favoriteList = StudyList(id: .favorites, name: "Favorites", cards: favorites.map(\.summary))
         let customLists = userLists.map { StudyList(id: .user($0.id), name: $0.name, cards: $0.items) }
         return [favoriteList] + customLists
     }
     
+    // Mastery helpers
+    private var masteryCounts: [MasteryLevel: Int] {
+        let entryIDs = Set(
+            favorites.map(\.entryID) +
+            userLists.flatMap { $0.items.map(\.id) } +
+            studyReviews.map(\.entryID)
+        )
+
+        return entryIDs.reduce(into: [:]) { counts, entryID in
+            let level = MasteryCalculator.level(
+                for: entryID,
+                direction: .koreanToMeaning,
+                from: studyReviews
+            )
+            counts[level, default: 0] += 1
+        }
+    }
+    
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
                 // Progress analysis
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Your Progress")
-                        .font(.headline)
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Mastery")
+                        .font(.title2.bold())
                     
-                    HStack {
-                        Label("\(todayCardCount) today", systemImage: "rectangle.stack")
-                        Spacer()
-                        Text("\(todayAccuracy)% accuracy")
+                    Text("Recall strength based on successful reviews over time")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    
+                    Chart(MasteryLevel.allCases, id: \.self) { level in
+                        let count = masteryCounts[level, default: 0]
+                        
+                        BarMark(
+                            x: .value("Level", level.rawValue),
+                            y: .value("Words", count)
+                        )
+                        .foregroundStyle(level.color)
+                        .cornerRadius(5)
+                        .annotation(position: .top) {
+                            Text(count, format: .number)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .chartXAxis { AxisMarks { AxisValueLabel().font(.caption2) } }
+                    .chartYAxis(.hidden)
+                    .frame(height: 190)
                 }
+                .padding(.vertical, 8)
                 
                 // Study modes
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Study Modes")
-                        .font(.headline)
+                        .font(.title2.bold())
 
                     HStack {
                         ForEach(StudyMode.allCases) { mode in

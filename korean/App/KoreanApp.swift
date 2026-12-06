@@ -14,6 +14,6 @@ struct KoreanApp: App {
         WindowGroup {
             ContentView()
         }
-        .modelContainer(for: [EntryRecord.self, UserList.self, StudySessionRecord.self])
+        .modelContainer(for: [EntryRecord.self, UserList.self, StudySession.self, StudyReviewRecord.self])
     }
 }

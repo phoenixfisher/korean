@@ -1,5 +1,5 @@
 //
-//  StudySessionRecord.swift
+//  StudySession.swift
 //  korean
 //
 //  Created by Phoenix Fisher on 12/7/26.
@@ -9,7 +9,7 @@ import Foundation
 import SwiftData
 
 @Model
-final class StudySessionRecord {
+final class StudySession {
     var startedAt: Date
     var completedAt: Date?
     var mode: StudyMode

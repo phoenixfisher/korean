@@ -10,8 +10,9 @@ import SwiftData
 
 struct FlashcardsView: View {
     @Environment(\.modelContext) private var modelContext
-    @State private var sessionRecord: StudySessionRecord?
-    @State private var session: FlashcardSession
+    @State private var recordedReviews: [StudyReviewRecord] = []
+    @State private var studySession: StudySession?
+    @State private var flashcardSession: FlashcardSession
     
     @State private var dragOffset: CGSize = .zero
     @State private var isDismissing = false
@@ -27,42 +28,42 @@ struct FlashcardsView: View {
     }
     
     init(session: FlashcardSession) {
-        _session = State(initialValue: session)
+        _flashcardSession = State(initialValue: session)
     }
     
     var body: some View {
         VStack {
-            if session.cards.isEmpty {
+            if flashcardSession.cards.isEmpty {
                 ContentUnavailableView(
                     "No Cards",
                     systemImage: "rectangle.on.rectangle",
                     description: Text("Add some entries to this list before studying.")
                 )
-            } else if session.isComplete {
+            } else if flashcardSession.isComplete {
                 VStack(spacing: 8) {
                     Text("Session Complete")
                         .font(.title)
                         .fontWeight(.bold)
 
-                    Text("\(session.correctCount) correct")
-                    Text("\(session.wrongCount) to review")
+                    Text("\(flashcardSession.correctCount) correct")
+                    Text("\(flashcardSession.wrongCount) to review")
                 }
             } else {
-                if let card = session.currentCard {
+                if let card = flashcardSession.currentCard {
                     VStack(spacing: 24) {
                         VStack {
-                            Text("\(session.currentIndex) of \(session.cards.count)")
+                            Text("\(flashcardSession.currentIndex) of \(flashcardSession.cards.count)")
                                 .foregroundStyle(.secondary)
                             
                             GeometryReader { geo in
                                 ZStack {
                                     Capsule()
                                     Capsule()
-                                        .frame(width: geo.size.width * session.progress)
+                                        .frame(width: geo.size.width * flashcardSession.progress)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .foregroundStyle(.accent)
                                     Capsule()
-                                        .frame(width: geo.size.width * (Double(session.wrongCount) / Double(session.cards.count)))
+                                        .frame(width: geo.size.width * (Double(flashcardSession.wrongCount) / Double(flashcardSession.cards.count)))
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .foregroundStyle(.red)
                                 }
@@ -72,7 +73,7 @@ struct FlashcardsView: View {
                         }
                         
                         ZStack {
-                            if let nextCard = session.nextCard {
+                            if let nextCard = flashcardSession.nextCard {
                                 FlashcardCardView(
                                     card: nextCard,
                                     isFlipped: false,
@@ -86,12 +87,12 @@ struct FlashcardsView: View {
                             
                             FlashcardCardView(
                                 card: card,
-                                isFlipped: session.isAnswerShowing,
+                                isFlipped: flashcardSession.isAnswerShowing,
                                 backgroundColor: dragTintColor,
                                 backgroundOpacity: dragTintOpacity
                             ) {
                                 withAnimation(.easeInOut(duration: 0.35)) {
-                                    session.toggleAnswer()
+                                    flashcardSession.toggleAnswer()
                                 }
                             }
                             .offset(dragOffset)
@@ -130,7 +131,7 @@ struct FlashcardsView: View {
                             }
                             .frame(width: 66, height: 66)
                             .glassEffect(.regular.interactive(), in: Circle())
-                            .disabled(!session.canUndo)
+                            .disabled(!flashcardSession.canUndo)
                             
                             Spacer()
                             
@@ -164,7 +165,7 @@ struct FlashcardsView: View {
                 }
             }
         }
-        .navigationTitle(session.listName)
+        .navigationTitle(flashcardSession.listName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .tabBar)
         .sensoryFeedback(
@@ -199,34 +200,49 @@ struct FlashcardsView: View {
     }
     
     private func startSessionIfNeeded() {
-        guard sessionRecord == nil, !session.cards.isEmpty else { return }
+        guard studySession == nil, !flashcardSession.cards.isEmpty else { return }
 
-        let record = StudySessionRecord(
+        let record = StudySession(
             mode: .flashcards,
-            listName: session.listName,
-            totalCardCount: session.cards.count
+            listName: flashcardSession.listName,
+            totalCardCount: flashcardSession.cards.count
         )
 
         modelContext.insert(record)
-        sessionRecord = record
+        studySession = record
     }
     
     private func recordAnswer(_ answer: FlashcardSession.Answer) {
-        session.answer(answer)
+        guard let card = flashcardSession.currentCard else { return }
+
+        let review = StudyReviewRecord(
+            entryID: card.id,
+            wasCorrect: answer == .correct,
+            mode: .flashcards,
+            direction: .koreanToMeaning
+        )
+
+        modelContext.insert(review)
+        recordedReviews.append(review)
+
+        flashcardSession.answer(answer)
         synchronizeRecord()
     }
 
     private func undoAnswer() {
-        session.undo()
+        guard let review = recordedReviews.popLast() else { return }
+
+        modelContext.delete(review)
+        flashcardSession.undo()
         synchronizeRecord()
     }
 
     private func synchronizeRecord() {
-        guard let sessionRecord else { return }
+        guard let studySession else { return }
 
-        sessionRecord.correctCount = session.correctCount
-        sessionRecord.wrongCount = session.wrongCount
-        sessionRecord.completedAt = session.isComplete ? .now : nil
+        studySession.correctCount = flashcardSession.correctCount
+        studySession.wrongCount = flashcardSession.wrongCount
+        studySession.completedAt = flashcardSession.isComplete ? .now : nil
     }
 }
 
@@ -288,5 +304,5 @@ struct FlashcardCardView: View {
         DictionaryEntrySummary(id: 5, title: "한국", subtext: "Korea"),
         DictionaryEntrySummary(id: 6, title: "왜", subtext: "Why")
     ]))
-    .modelContainer(for: StudySessionRecord.self, inMemory: true)
+    .modelContainer(for: StudySession.self, inMemory: true)
 }
