@@ -87,52 +87,7 @@ struct StudyView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     
-                    Chart(MasteryLevel.allCases, id: \.self) { level in
-                        let count = masteryCounts[level, default: 0]
-                        
-                        BarMark(
-                            x: .value("Level", level.rawValue),
-                            y: .value("Words", count)
-                        )
-                        .foregroundStyle(level.color)
-                        .cornerRadius(5)
-                        .annotation(position: .top) {
-                            Text(count, format: .number)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .chartXAxis { AxisMarks { AxisValueLabel().font(.caption2) } }
-                    .chartYAxis(.hidden)
-                    .frame(height: 190)
-                    .chartOverlay { proxy in
-                        GeometryReader { geometry in
-                            Rectangle()
-                                .fill(.clear)
-                                .contentShape(Rectangle())
-                                .gesture(
-                                    SpatialTapGesture()
-                                        .onEnded { value in
-                                            let plotFrame = geometry[proxy.plotAreaFrame]
-
-                                            guard plotFrame.contains(value.location) else {
-                                                return
-                                            }
-
-                                            let xPosition = value.location.x - plotFrame.minX
-
-                                            guard
-                                                let name: String = proxy.value(atX: xPosition),
-                                                let level = MasteryLevel(rawValue: name)
-                                            else {
-                                                return
-                                            }
-
-                                            selectedLevel = level
-                                        }
-                                )
-                        }
-                    }
+                    MasteryBarChart(wordsByLevel: masteryWords)
                 }
                 .padding(.vertical, 8)
                 
@@ -207,6 +162,58 @@ struct StudyView: View {
                     }
             }
         }
+    }
+}
+
+private struct MasteryBarChart: View {
+    let wordsByLevel: [MasteryLevel: [DictionaryEntrySummary]]
+
+    private var maximumCount: Int {
+        max(wordsByLevel.values.map(\.count).max() ?? 0, 1)
+    }
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            ForEach(MasteryLevel.allCases, id: \.self) { level in
+                let words = wordsByLevel[level, default: []]
+                let barHeight = max(
+                    4,
+                    110 * CGFloat(words.count) / CGFloat(maximumCount)
+                )
+
+                NavigationLink {
+                    MasteryWordsView(level: level, words: words)
+                } label: {
+                    VStack(spacing: 6) {
+                        Text(words.count, format: .number)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+
+                        RoundedRectangle(cornerRadius: 5)
+                            .fill(level.color)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: barHeight)
+
+                        Text(level.rawValue)
+                            .font(.caption2)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .frame(
+                        maxWidth: .infinity,
+                        maxHeight: .infinity,
+                        alignment: .bottom
+                    )
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel(
+                    "\(level.rawValue), \(words.count) words"
+                )
+            }
+        }
+        .frame(height: 170)
     }
 }
 
