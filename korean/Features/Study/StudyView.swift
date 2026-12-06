@@ -56,7 +56,7 @@ struct StudyView: View {
                     Text("Study Modes")
                         .font(.headline)
 
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 32) {
+                    HStack {
                         ForEach(StudyMode.allCases) { mode in
                             Menu {
                                 Text(mode.displayName)
@@ -71,13 +71,20 @@ struct StudyView: View {
                                     }
                                 }
                             } label: {
-                                Image(systemName: mode.symbol).frame(width: 20)
+                                Image(systemName: mode.symbol)
                                     .font(.title)
                                     .padding()
+                            }
+                            
+                            if mode != StudyMode.allCases.last {
+                                Spacer()
+                                Divider()
+                                Spacer()
                             }
                         }
                     }
                     .padding(.vertical)
+                    .frame(maxWidth: .infinity)
                 }
             }
             .padding(.horizontal)
