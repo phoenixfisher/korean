@@ -6,15 +6,31 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct StudyView: View {
     @State private var currentMode: StudyMode?
+    @Query(
+        filter: #Predicate<EntryRecord> { record in
+            record.favoritedAt != nil
+        },
+        sort: \EntryRecord.favoritedAt,
+        order: .reverse
+    ) private var favorites: [EntryRecord]
+    
+    private var favoriteCards: [DictionaryEntrySummary] {
+        var list: [DictionaryEntrySummary] = []
+        for favorite in favorites {
+            list.append(favorite.summary)
+        }
+        return list
+    }
     
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
                 NavigationLink {
-                    StudyModeView(mode: currentMode)
+                    FlashcardsView(session: FlashcardSession(listName: "Favorites", cards: favoriteCards))
                 } label: {
                     HStack {
                         Text(currentMode != nil ? "Continue Review" : "Start Studying")
