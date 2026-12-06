@@ -6,10 +6,9 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct FlashcardsView: View {
-    @Environment(\.dismiss) private var dismiss
-    
     @State private var session: FlashcardSession
     
     init(session: FlashcardSession) {
@@ -25,81 +24,141 @@ struct FlashcardsView: View {
                     description: Text("Add some entries to this list before studying.")
                 )
             } else if session.isComplete {
-                ContentUnavailableView {
-                    Label("Session Complete", systemImage: "checkmark.circle")
-                } description: {
-                    Text(
-                        "\(session.correctCount) correct and \(session.wrongCount) to review."
-                    )
-                } actions: {
-                    Button("Done") {
-                        dismiss()
-                    }
-                    .buttonStyle(.borderedProminent)
+                VStack(spacing: 8) {
+                    Text("Session Complete")
+                        .font(.title)
+                        .fontWeight(.bold)
+
+                    Text("\(session.correctCount) correct")
+                    Text("\(session.wrongCount) to review")
                 }
-            } else if let card = session.currentCard {
-                VStack(spacing: 24) {
-                    VStack(spacing: 8) {
-                        ProgressView(value: session.progress)
-                        
-                        Text("\(session.currentIndex + 1) of \(session.cards.count)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    
-                    Button {
-                        session.revealAnswer()
-                    } label: {
-                        VStack(spacing: 20) {
-                            Text(card.title)
-                                .font(.largeTitle)
-                                .fontWeight(.semibold)
-                            
-                            if session.isAnswerShowing {
-                                Divider()
-                                
-                                Text(card.subtext ?? "No definition available")
-                                    .font(.title3)
-                                    .foregroundStyle(.secondary)
-                            } else {
-                                Text("Tap to reveal")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+            } else {
+                if let card = session.currentCard {
+                    VStack(spacing: 24) {
+                        VStack {
+                            Text("\(session.currentIndex) of \(session.cards.count)")
+                                .foregroundStyle(.secondary)
+                            ProgressView(value: session.progress)
+                        }
+
+                        FlashcardCardView(card: card, isFlipped: session.isAnswerShowing) {
+                            withAnimation(.easeInOut(duration: 0.35)) {
+                                session.toggleAnswer()
                             }
                         }
-                        .frame(maxWidth: .infinity, minHeight: 280)
-                        .padding()
-                        .background(
-                            .background.secondary,
-                            in: RoundedRectangle(cornerRadius: 24)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(session.isAnswerShowing)
-                    
-                    if session.isAnswerShowing {
-                        HStack(spacing: 12) {
+                        
+                        HStack {
                             Button {
                                 session.answer(.wrong)
                             } label: {
-                                Label("Again", systemImage: "arrow.counterclockwise")
-                                    .frame(maxWidth: .infinity)
+                                Image(systemName: "xmark")
+                                    .font(.title)
                             }
-                            .buttonStyle(.bordered)
+                            .frame(width: 66, height: 66)
+                            .glassEffect(.regular.interactive(), in: Circle())
                             
+                            Spacer()
+
                             Button {
                                 session.answer(.correct)
                             } label: {
-                                Label("Got It", systemImage: "checkmark")
-                                    .frame(maxWidth: .infinity)
+                                Image(systemName: "checkmark")
+                                    .font(.title)
                             }
-                            .buttonStyle(.borderedProminent)
+                            .foregroundStyle(.white)
+                            .frame(width: 66, height: 66)
+                            .glassEffect(.regular.interactive().tint(.accent), in: Circle())
                         }
+                        .padding(.horizontal, 66)
+                        
                     }
+                    .padding()
                 }
             }
         }
         .navigationTitle(session.listName)
         .navigationBarTitleDisplayMode(.inline)
     }
+}
+
+struct FlashcardCardView: View {
+    let card: DictionaryEntrySummary
+    let isFlipped: Bool
+    let onFlip: () -> Void
+
+    var body: some View {
+        Button(action: onFlip) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 24)
+                    .fill(.background.secondary)
+                    .shadow(
+                        color: .black.opacity(0.1),
+                        radius: 10,
+                        y: 5
+                    )
+
+                // Front
+                VStack(spacing: 16) {
+                    Text("Korean")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+
+                    Text(card.title)
+                        .font(.largeTitle)
+                        .fontWeight(.bold)
+
+                    Text("Tap to reveal")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .padding()
+                .opacity(isFlipped ? 0 : 1)
+
+                // Back
+                VStack(spacing: 16) {
+                    Text("Meaning")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+
+                    Text(card.subtext ?? "No definition available")
+                        .font(.title2)
+                        .multilineTextAlignment(.center)
+
+                    Text("Tap to flip back")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .padding()
+                .rotation3DEffect(
+                    .degrees(180),
+                    axis: (x: 0, y: 1, z: 0)
+                )
+                .opacity(isFlipped ? 1 : 0)
+            }
+            .frame(maxWidth: .infinity, minHeight: 320)
+            .rotation3DEffect(
+                .degrees(isFlipped ? 180 : 0),
+                axis: (x: 0, y: 1, z: 0),
+                perspective: 0.5
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            isFlipped
+                ? card.subtext ?? "No definition available"
+                : card.title
+        )
+        .accessibilityHint("Double tap to flip the card")
+    }
+}
+
+#Preview {
+    FlashcardsView(session: FlashcardSession(listName: "Example", cards: [
+        DictionaryEntrySummary(id: 1, title: "한국어", subtext: "Korean"),
+        DictionaryEntrySummary(id: 1, title: "일본어", subtext: "Japanese"),
+        DictionaryEntrySummary(id: 1, title: "중국어", subtext: "Chinese"),
+        DictionaryEntrySummary(id: 1, title: "태국어", subtext: "Thai"),
+        DictionaryEntrySummary(id: 1, title: "한국", subtext: "Korea"),
+        DictionaryEntrySummary(id: 1, title: "왜", subtext: "Why")
+    ]))
 }

@@ -30,7 +30,7 @@ struct FlashcardSession {
         return Double(currentIndex) / Double(cards.count)
     }
     
-    mutating func revealAnswer() { isAnswerShowing = true }
+    mutating func toggleAnswer() { isAnswerShowing.toggle() }
     mutating func answer(_ answer: Answer) {
         switch answer {
         case .correct: correctCount += 1

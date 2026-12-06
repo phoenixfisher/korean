@@ -30,7 +30,12 @@ struct StudyView: View {
         ScrollView {
             VStack(spacing: 16) {
                 NavigationLink {
-                    FlashcardsView(session: FlashcardSession(listName: "Favorites", cards: favoriteCards))
+                    FlashcardsView(
+                        session: FlashcardSession(
+                            listName: "Favorites",
+                            cards: favoriteCards.shuffled()
+                        )
+                    )
                 } label: {
                     HStack {
                         Text(currentMode != nil ? "Continue Review" : "Start Studying")
