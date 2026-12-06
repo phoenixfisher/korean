@@ -13,6 +13,9 @@ struct FlashcardsView: View {
     
     @State private var dragOffset: CGSize = .zero
     @State private var isDismissing = false
+    
+    private var dragTintColor: Color { dragOffset.width >= 0 ? .accentColor : .red }
+    private var dragTintOpacity: Double { min(Double(abs(dragOffset.width) / swipeThreshold), 1) * 0.3 }
 
     private let swipeThreshold: CGFloat = 100
     
@@ -64,20 +67,34 @@ struct FlashcardsView: View {
                         FlashcardCardView(card: card, isFlipped: session.isAnswerShowing) {
                             withAnimation(.easeInOut(duration: 0.35)) { session.toggleAnswer() }
                         }
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 24)
+                                .fill(dragTintColor.opacity(dragTintOpacity))
+                                .allowsHitTesting(false)
+                        }
                         .offset(dragOffset)
                         .rotationEffect(.degrees(Double(dragOffset.width / 25)))
                         .zIndex(1)
-                        .simultaneousGesture(
+                        .highPriorityGesture(
                             DragGesture(minimumDistance: 15)
-                                .onChanged { dragOffset = $0.translation }
+                                .onChanged { value in
+                                    guard !isDismissing else { return }
+                                    dragOffset = value.translation
+                                }
                                 .onEnded { value in
                                     let projectedOffset = value.predictedEndTranslation
+
                                     guard abs(projectedOffset.width) >= swipeThreshold else {
-                                        withAnimation(.spring(duration: 0.3)) { dragOffset = .zero }
+                                        withAnimation(.spring(duration: 0.3)) {
+                                            dragOffset = .zero
+                                        }
                                         return
                                     }
 
-                                    submitAnswer(projectedOffset.width > 0 ? .correct : .wrong, direction: projectedOffset)
+                                    submitAnswer(
+                                        projectedOffset.width > 0 ? .correct : .wrong,
+                                        direction: projectedOffset
+                                    )
                                 }
                         )
                         
