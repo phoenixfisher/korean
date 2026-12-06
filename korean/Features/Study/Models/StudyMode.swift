@@ -5,7 +5,7 @@
 //  Created by Phoenix Fisher on 12/5/26.
 //
 
-enum StudyMode: Identifiable, CaseIterable {
+enum StudyMode: String, Codable, Identifiable, CaseIterable {
     var id: Self { self }
     
     case flashcards

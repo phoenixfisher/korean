@@ -21,14 +21,30 @@ private struct StudyList: Identifiable {
 
 struct StudyView: View {
     // Query user lists and favorites
+    @Query(sort: \StudySessionRecord.startedAt, order: .reverse) private var studySessions: [StudySessionRecord]
     @Query(sort: \UserList.sortOrder) private var userLists: [UserList]
     @Query(
         filter: #Predicate<EntryRecord> { $0.favoritedAt != nil },
         sort: \EntryRecord.favoritedAt,
         order: .reverse
     ) private var favorites: [EntryRecord]
-    private var favoriteList: [DictionaryEntrySummary] { favorites.map(\.summary).shuffled() }
     
+    private var todaySessions: [StudySessionRecord] {
+        studySessions.filter {
+            $0.completedAt != nil &&
+            Calendar.current.isDateInToday($0.startedAt)
+        }
+    }
+
+    private var todayCardCount: Int { todaySessions.reduce(0) { $0 + $1.correctCount + $1.wrongCount } }
+
+    private var todayAccuracy: Int {
+        let correct = todaySessions.reduce(0) { $0 + $1.correctCount }
+        let answered = todayCardCount
+        return answered == 0 ? 0 : Int(Double(correct) / Double(answered) * 100)
+    }
+    
+    private var favoriteList: [DictionaryEntrySummary] { favorites.map(\.summary).shuffled() }
     private var studyLists: [StudyList] {
         let favoriteList = StudyList(id: .favorites, name: "Favorites", cards: favorites.map(\.summary))
         let customLists = userLists.map { StudyList(id: .user($0.id), name: $0.name, cards: $0.items) }
@@ -39,17 +55,18 @@ struct StudyView: View {
         ScrollView {
             VStack(spacing: 16) {
                 // Progress analysis
-                NavigationLink {
-                    StudyProgressView()
-                } label: {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Your Progress")
+                        .font(.headline)
+                    
                     HStack {
-                        Text("Your Progress")
+                        Label("\(todayCardCount) today", systemImage: "rectangle.stack")
                         Spacer()
-                        Image(systemName: "chevron.right")
+                        Text("\(todayAccuracy)% accuracy")
                     }
-                    .padding()
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                 }
-                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16))
                 
                 // Study modes
                 VStack(alignment: .leading, spacing: 8) {

@@ -9,6 +9,8 @@ import SwiftUI
 import SwiftData
 
 struct FlashcardsView: View {
+    @Environment(\.modelContext) private var modelContext
+    @State private var sessionRecord: StudySessionRecord?
     @State private var session: FlashcardSession
     
     @State private var dragOffset: CGSize = .zero
@@ -121,7 +123,7 @@ struct FlashcardsView: View {
                         
                         HStack {
                             Button {
-                                session.undo()
+                                undoAnswer()
                             } label: {
                                 Image(systemName: "arrow.uturn.backward")
                                     .font(.title)
@@ -133,7 +135,7 @@ struct FlashcardsView: View {
                             Spacer()
                             
                             Button(role: .destructive) {
-                                session.answer(.wrong)
+                                recordAnswer(.wrong)
                             } label: {
                                 Image(systemName: "xmark")
                                     .font(.title)
@@ -145,7 +147,7 @@ struct FlashcardsView: View {
                             Spacer()
                             
                             Button {
-                                session.answer(.correct)
+                                recordAnswer(.correct)
                             } label: {
                                 Image(systemName: "checkmark")
                                     .font(.title)
@@ -171,6 +173,9 @@ struct FlashcardsView: View {
         ) { oldValue, newValue in
             !oldValue && newValue
         }
+        .onAppear {
+            startSessionIfNeeded()
+        }
     }
     
     private func submitAnswer(_ answer: FlashcardSession.Answer, direction: CGSize) {
@@ -187,10 +192,41 @@ struct FlashcardsView: View {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(200))
 
-            session.answer(answer)
+            recordAnswer(answer)
             dragOffset = .zero
             isDismissing = false
         }
+    }
+    
+    private func startSessionIfNeeded() {
+        guard sessionRecord == nil, !session.cards.isEmpty else { return }
+
+        let record = StudySessionRecord(
+            mode: .flashcards,
+            listName: session.listName,
+            totalCardCount: session.cards.count
+        )
+
+        modelContext.insert(record)
+        sessionRecord = record
+    }
+    
+    private func recordAnswer(_ answer: FlashcardSession.Answer) {
+        session.answer(answer)
+        synchronizeRecord()
+    }
+
+    private func undoAnswer() {
+        session.undo()
+        synchronizeRecord()
+    }
+
+    private func synchronizeRecord() {
+        guard let sessionRecord else { return }
+
+        sessionRecord.correctCount = session.correctCount
+        sessionRecord.wrongCount = session.wrongCount
+        sessionRecord.completedAt = session.isComplete ? .now : nil
     }
 }
 
@@ -252,4 +288,5 @@ struct FlashcardCardView: View {
         DictionaryEntrySummary(id: 5, title: "한국", subtext: "Korea"),
         DictionaryEntrySummary(id: 6, title: "왜", subtext: "Why")
     ]))
+    .modelContainer(for: StudySessionRecord.self, inMemory: true)
 }
