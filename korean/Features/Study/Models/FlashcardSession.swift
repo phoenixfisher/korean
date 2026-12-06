@@ -8,36 +8,42 @@
 struct FlashcardSession {
     enum Answer {
         case correct
-        case wrong // Don't want to confuse with incorrect later
+        case wrong
     }
-    
+
     let listName: String
     let cards: [DictionaryEntrySummary]
-    
-    private(set) var currentIndex = 0
+
     private(set) var isAnswerShowing = false
-    private(set) var correctCount = 0
-    private(set) var wrongCount = 0
-    
+    private var answers: [Answer] = []
+
+    var currentIndex: Int { answers.count }
+
     var currentCard: DictionaryEntrySummary? {
         guard cards.indices.contains(currentIndex) else { return nil }
         return cards[currentIndex]
     }
-    
+
+    var correctCount: Int { answers.filter { $0 == .correct }.count }
+    var wrongCount: Int { answers.filter { $0 == .wrong }.count }
+
+    var canUndo: Bool { !answers.isEmpty }
     var isComplete: Bool { currentIndex >= cards.count }
     var progress: Double {
         guard !cards.isEmpty else { return 0 }
         return Double(currentIndex) / Double(cards.count)
     }
     
+    // Mutating functions
     mutating func toggleAnswer() { isAnswerShowing.toggle() }
     mutating func answer(_ answer: Answer) {
-        switch answer {
-        case .correct: correctCount += 1
-        case .wrong: wrongCount += 1
-        }
-        
-        currentIndex += 1
+        guard !isComplete else { return }
+        answers.append(answer)
+        isAnswerShowing = false
+    }
+
+    mutating func undo() {
+        guard answers.popLast() != nil else { return }
         isAnswerShowing = false
     }
 }

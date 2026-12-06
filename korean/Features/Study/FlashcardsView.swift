@@ -38,7 +38,22 @@ struct FlashcardsView: View {
                         VStack {
                             Text("\(session.currentIndex) of \(session.cards.count)")
                                 .foregroundStyle(.secondary)
-                            ProgressView(value: session.progress)
+                            
+                            GeometryReader { geo in
+                                ZStack {
+                                    Capsule()
+                                    Capsule()
+                                        .frame(width: geo.size.width * session.progress)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .foregroundStyle(.accent)
+                                    Capsule()
+                                        .frame(width: geo.size.width * (Double(session.wrongCount) / Double(session.cards.count)))
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .foregroundStyle(.red)
+                                }
+                                .foregroundStyle(.background.secondary)
+                            }
+                            .frame(height: 4)
                         }
 
                         FlashcardCardView(card: card, isFlipped: session.isAnswerShowing) {
@@ -48,6 +63,18 @@ struct FlashcardsView: View {
                         }
                         
                         HStack {
+                            Button {
+                                session.undo()
+                            } label: {
+                                Image(systemName: "arrow.uturn.backward")
+                                    .font(.title)
+                            }
+                            .frame(width: 66, height: 66)
+                            .glassEffect(.regular.interactive(), in: Circle())
+                            .disabled(!session.canUndo)
+                            
+                            Spacer()
+                            
                             Button(role: .destructive) {
                                 session.answer(.wrong)
                             } label: {
@@ -58,7 +85,7 @@ struct FlashcardsView: View {
                             .glassEffect(.regular.interactive(), in: Circle())
                             
                             Spacer()
-
+                            
                             Button {
                                 session.answer(.correct)
                             } label: {
@@ -69,8 +96,7 @@ struct FlashcardsView: View {
                             .frame(width: 66, height: 66)
                             .glassEffect(.regular.interactive().tint(.accent), in: Circle())
                         }
-                        .padding(.horizontal, 66)
-                        
+                        .padding(.horizontal, 24)
                     }
                     .padding()
                 }
