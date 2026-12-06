@@ -20,18 +20,6 @@ private struct StudyList: Identifiable {
     let cards: [DictionaryEntrySummary]
 }
 
-private extension MasteryLevel {
-    var color: Color {
-        switch self {
-        case .new: .gray
-        case .learning: .orange
-        case .familiar: .blue
-        case .strong: .indigo
-        case .mastered: .green
-        }
-    }
-}
-
 struct StudyView: View {
     // Query user lists and favorites
     @Query(sort: \UserList.sortOrder) private var userLists: [UserList]
@@ -73,8 +61,19 @@ struct StudyView: View {
             VStack(spacing: 16) {
                 // Progress analysis
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Mastery")
-                        .font(.title2.bold())
+                    HStack {
+                        Text("Mastery")
+                            .font(.title2.bold())
+
+                        Spacer()
+
+                        NavigationLink {
+                            MasteryExplanationView()
+                        } label: {
+                            Image(systemName: "info.circle")
+                        }
+                        .accessibilityLabel("How mastery is calculated")
+                    }
                     
                     Text("Recall strength based on successful reviews over time")
                         .font(.subheadline)

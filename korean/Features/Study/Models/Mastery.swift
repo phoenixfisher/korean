@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftUI
 
 enum MasteryLevel: String, CaseIterable, Hashable {
     case new = "New"
@@ -13,6 +14,18 @@ enum MasteryLevel: String, CaseIterable, Hashable {
     case familiar = "Familiar"
     case strong = "Strong"
     case mastered = "Mastered"
+}
+
+extension MasteryLevel {
+    var color: Color {
+        switch self {
+        case .new: .gray
+        case .learning: .orange
+        case .familiar: .blue
+        case .strong: .indigo
+        case .mastered: .green
+        }
+    }
 }
 
 enum MasteryCalculator {
