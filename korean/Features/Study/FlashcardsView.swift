@@ -15,7 +15,7 @@ struct FlashcardsView: View {
     @State private var isDismissing = false
     
     private var dragTintColor: Color { dragOffset.width >= 0 ? .accentColor : .red }
-    private var dragTintOpacity: Double { min(Double(abs(dragOffset.width) / swipeThreshold), 1) * 0.3 }
+    private var dragTintOpacity: Double { min(Double(abs(dragOffset.width) / swipeThreshold), 1) * 0.6 }
     private var isPastSwipeThreshold: Bool { abs(dragOffset.width) >= swipeThreshold }
 
     private let swipeThreshold: CGFloat = 120
@@ -68,7 +68,7 @@ struct FlashcardsView: View {
                             }
                             .frame(height: 4)
                         }
-
+                        
                         ZStack {
                             if let nextCard = session.nextCard {
                                 FlashcardCardView(
@@ -81,37 +81,16 @@ struct FlashcardsView: View {
                                 .allowsHitTesting(false)
                                 .accessibilityHidden(true)
                             }
-
+                            
                             FlashcardCardView(
                                 card: card,
-                                isFlipped: session.isAnswerShowing
+                                isFlipped: session.isAnswerShowing,
+                                backgroundColor: dragTintColor,
+                                backgroundOpacity: dragTintOpacity
                             ) {
                                 withAnimation(.easeInOut(duration: 0.35)) {
                                     session.toggleAnswer()
                                 }
-                            }
-                            .overlay {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 24)
-                                        .fill(dragTintColor.opacity(dragTintOpacity))
-
-                                    if isPastSwipeThreshold {
-                                        ZStack {
-                                            Color.clear
-                                                .frame(width: 80, height: 80)
-                                                .glassEffect(.regular.tint(dragTintColor), in: Circle())
-
-                                            Image(systemName: dragOffset.width >= 0 ? "checkmark" : "xmark")
-                                                .font(.title.bold())
-                                                .foregroundStyle(.white)
-                                        }
-                                        .frame(width: 80, height: 80)
-                                        .transition(.scale(scale: 0.65).combined(with: .opacity))
-                                    }
-                                }
-                                .allowsHitTesting(false)
-                                .accessibilityHidden(true)
-                                .animation(.bouncy, value: isPastSwipeThreshold)
                             }
                             .offset(dragOffset)
                             .rotationEffect(.degrees(Double(dragOffset.width / 25)))
@@ -124,14 +103,14 @@ struct FlashcardsView: View {
                                     }
                                     .onEnded { value in
                                         let projectedOffset = value.predictedEndTranslation
-
+                                        
                                         guard abs(projectedOffset.width) >= swipeThreshold else {
                                             withAnimation(.spring(duration: 0.3)) {
                                                 dragOffset = .zero
                                             }
                                             return
                                         }
-
+                                        
                                         submitAnswer(
                                             projectedOffset.width > 0 ? .correct : .wrong,
                                             direction: projectedOffset
@@ -161,6 +140,7 @@ struct FlashcardsView: View {
                             }
                             .frame(width: 66, height: 66)
                             .glassEffect(.regular.interactive(), in: Circle())
+                            .offset(y: isPastSwipeThreshold && dragOffset.width < 0 ? -20 : 0)
                             
                             Spacer()
                             
@@ -173,7 +153,9 @@ struct FlashcardsView: View {
                             .foregroundStyle(.white)
                             .frame(width: 66, height: 66)
                             .glassEffect(.regular.interactive().tint(.accent), in: Circle())
+                            .offset(y: isPastSwipeThreshold && dragOffset.width >= 0 ? -20 : 0)
                         }
+                        .animation(.bouncy, value: isPastSwipeThreshold)
                         .padding(.horizontal, 24)
                     }
                     .padding([.horizontal, .bottom])
@@ -215,6 +197,8 @@ struct FlashcardsView: View {
 struct FlashcardCardView: View {
     let card: DictionaryEntrySummary
     let isFlipped: Bool
+    var backgroundColor: Color? = nil
+    var backgroundOpacity: Double? = nil
     let onFlip: () -> Void
 
     var body: some View {
@@ -223,41 +207,28 @@ struct FlashcardCardView: View {
                 RoundedRectangle(cornerRadius: 24)
                     .fill(.background.secondary)
                     .shadow(color: .black.opacity(0.1), radius: 10, y: 5)
+                
+                if let backgroundColor, let backgroundOpacity {
+                    RoundedRectangle(cornerRadius: 24)
+                        .fill(backgroundColor)
+                        .shadow(color: .black.opacity(0.1), radius: 10, y: 5)
+                        .opacity(backgroundOpacity)
+                }
 
                 // Front
-                VStack(spacing: 16) {
-                    Text("Korean")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-
-                    Text(card.title)
-                        .font(.largeTitle)
-                        .fontWeight(.bold)
-
-                    Text("Tap to reveal")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .padding()
-                .opacity(isFlipped ? 0 : 1)
+                Text(card.title)
+                    .font(.largeTitle)
+                    .fontWeight(.bold)
+                    .padding()
+                    .opacity(isFlipped ? 0 : 1)
 
                 // Back
-                VStack(spacing: 16) {
-                    Text("Meaning")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-
-                    Text(card.subtext ?? "No definition available")
-                        .font(.title2)
-                        .multilineTextAlignment(.center)
-
-                    Text("Tap to flip back")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .padding()
-                .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
-                .opacity(isFlipped ? 1 : 0)
+                Text(card.subtext ?? "No definition available")
+                    .font(.title2)
+                    .multilineTextAlignment(.center)
+                    .padding()
+                    .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
+                    .opacity(isFlipped ? 1 : 0)
             }
             .frame(maxWidth: .infinity, minHeight: 320)
             .rotation3DEffect(.degrees(isFlipped ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.5)

@@ -42,7 +42,7 @@ struct StudyView: View {
                     AutomaticStudyView()
                 } label: {
                     HStack {
-                        Text("Start Studying")
+                        Text("Quick Set Study")
                         Spacer()
                         Image(systemName: "chevron.right")
                     }
