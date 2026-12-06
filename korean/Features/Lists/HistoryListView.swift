@@ -11,6 +11,7 @@ import SwiftData
 struct HistoryListView: View {
     @Environment(\.modelContext) private var modelContext
     
+    @Query private var userLists: [UserList]
     @Query(
         filter: #Predicate<EntryRecord> { $0.lastViewedAt != nil },
         sort: \EntryRecord.lastViewedAt,
@@ -26,6 +27,17 @@ struct HistoryListView: View {
             .sorted { $0.date > $1.date }
     }
     
+    private var allSelectedAreFavorites: Bool {
+        let selectedRecords = records.filter {
+            selectedEntryIDs.contains($0.entryID)
+        }
+
+        return !selectedRecords.isEmpty &&
+            selectedRecords.allSatisfy { $0.favoritedAt != nil }
+    }
+    
+    @State private var editMode: EditMode = .inactive
+    @State private var selectedEntryIDs: Set<Int64> = []
     @State private var confirmClear: Bool = false
     
     var body: some View {
@@ -34,7 +46,7 @@ struct HistoryListView: View {
                 let message = Text("Entries you have searched in the past will appear here.")
                 ContentUnavailableView("Search History is Empty", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90", description: message)
             } else {
-                List {
+                List(selection: $selectedEntryIDs) {
                     ForEach(recordsByDay, id: \.date) { group in
                         Section {
                             ForEach(group.records) { record in
@@ -45,6 +57,7 @@ struct HistoryListView: View {
                                 } label: {
                                     EntryNavLabelView(entry: summary)
                                 }
+                                .tag(record.entryID)
                             }
                             .onDelete { offsets in
                                 for index in offsets {
@@ -71,8 +84,40 @@ struct HistoryListView: View {
                 .listStyle(.plain)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
+                        EditButton()
+                    }
+                    
+                    ToolbarItem(placement: .topBarTrailing) {
                         Menu {
-                            Button("Clear", role: .destructive) {
+                            if !editMode.isEditing {
+                                Button("Select") {
+                                    selectedEntryIDs.removeAll()
+                                    editMode = .active
+                                }
+                            } else {
+                                Button {
+                                    toggleSelectedFavorites()
+                                } label: {
+                                    Label(
+                                        allSelectedAreFavorites ? "Unfavorite" : "Add to Favorites",
+                                        systemImage: allSelectedAreFavorites ? "heart.slash" : "heart"
+                                    )
+                                }
+                                .disabled(selectedEntryIDs.isEmpty)
+                                
+                                Menu("Add to List") {
+                                    ForEach(userLists) { list in
+                                        Button(list.name) {
+                                            addSelectedEntries(to: list)
+                                        }
+                                    }
+                                }
+                                .disabled(selectedEntryIDs.isEmpty || userLists.isEmpty)
+                            }
+                            
+                            Divider()
+                            
+                            Button("Clear All", role: .destructive) {
                                 confirmClear = true
                             }
                         } label: {
@@ -97,6 +142,50 @@ struct HistoryListView: View {
         }
         .navigationTitle("History")
         .navigationBarTitleDisplayMode(.automatic)
+        .environment(\.editMode, $editMode)
+        .onChange(of: editMode) { _, mode in
+            if !mode.isEditing {
+                selectedEntryIDs.removeAll()
+            }
+        }
+    }
+    
+    private func addSelectedEntries(to list: UserList) {
+        let selectedEntries = records
+            .filter { selectedEntryIDs.contains($0.entryID) }
+            .map(\.summary)
+
+        var items = list.items
+        let existingIDs = Set(items.map(\.id))
+
+        items.append(
+            contentsOf: selectedEntries.filter {
+                !existingIDs.contains($0.id)
+            }
+        )
+
+        list.items = items
+        selectedEntryIDs.removeAll()
+        editMode = .inactive
+    }
+
+    private func toggleSelectedFavorites() {
+        let selectedRecords = records.filter {
+            selectedEntryIDs.contains($0.entryID)
+        }
+
+        if selectedRecords.allSatisfy({ $0.favoritedAt != nil }) {
+            selectedRecords.forEach { $0.favoritedAt = nil }
+        } else {
+            let now = Date.now
+
+            for record in selectedRecords where record.favoritedAt == nil {
+                record.favoritedAt = now
+            }
+        }
+
+        selectedEntryIDs.removeAll()
+        editMode = .inactive
     }
 }
 
@@ -104,5 +193,5 @@ struct HistoryListView: View {
     NavigationStack {
         HistoryListView()
     }
-    .modelContainer(for: EntryRecord.self, inMemory: true)
+    .modelContainer(for: [EntryRecord.self, UserList.self], inMemory: true)
 }
