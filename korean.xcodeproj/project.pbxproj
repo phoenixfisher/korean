@@ -6,7 +6,20 @@
 	objectVersion = 110;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		BD06E9C930C6BCEB00487D67 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BD06E9C830C6BCEB00487D67 /* WidgetKit.framework */; };
+		BD06E9CB30C6BCEB00487D67 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BD06E9CA30C6BCEB00487D67 /* SwiftUI.framework */; };
+		BD06E9DC30C6BCEC00487D67 /* koreanWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BD06E9C630C6BCEB00487D67 /* koreanWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
+		BD06E9DA30C6BCEC00487D67 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BD8571AA30A77E690011E9EF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BD06E9C530C6BCEB00487D67;
+			remoteInfo = koreanWidgetExtension;
+		};
 		BD8571C430A77E6A0011E9EF /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = BD8571AA30A77E690011E9EF /* Project object */;
@@ -23,13 +36,47 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		BD06E9DD30C6BCEC00487D67 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = "";
+			dstSubfolder = PlugIns;
+			files = (
+				BD06E9DC30C6BCEC00487D67 /* koreanWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		BD06E9C630C6BCEB00487D67 /* koreanWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = koreanWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		BD06E9C830C6BCEB00487D67 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		BD06E9CA30C6BCEB00487D67 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		BD8571B230A77E690011E9EF /* korean.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = korean.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BD8571C330A77E6A0011E9EF /* koreanTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = koreanTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BD8571CD30A77E6A0011E9EF /* koreanUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = koreanUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		BD06E9E130C6BCEC00487D67 /* Exceptions for "koreanWidget" folder in "koreanWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = BD06E9C530C6BCEB00487D67 /* koreanWidgetExtension */;
+		};
+		BD06E9E330C6BD1F00487D67 /* Exceptions for "korean" folder in "koreanWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Data/DictionaryModels.swift,
+				Data/DictionaryStore.swift,
+				Data/WordProvider.swift,
+				Features/Reference/Widget/WordWidget.swift,
+				Features/Reference/Widget/WordWidgetView.swift,
+				Resources/KoreanDictionary.sqlite,
+			);
+			target = BD06E9C530C6BCEB00487D67 /* koreanWidgetExtension */;
+		};
 		BD8571D330A77E6A0011E9EF /* Exceptions for "korean" folder in "korean" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -40,10 +87,19 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		BD06E9CC30C6BCEB00487D67 /* koreanWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				BD06E9E130C6BCEC00487D67 /* Exceptions for "koreanWidget" folder in "koreanWidgetExtension" target */,
+			);
+			path = koreanWidget;
+			sourceTree = "<group>";
+		};
 		BD8571B430A77E690011E9EF /* korean */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				BD8571D330A77E6A0011E9EF /* Exceptions for "korean" folder in "korean" target */,
+				BD06E9E330C6BD1F00487D67 /* Exceptions for "korean" folder in "koreanWidgetExtension" target */,
 			);
 			path = korean;
 			sourceTree = "<group>";
@@ -61,6 +117,13 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		BD06E9C330C6BCEB00487D67 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				BD06E9CB30C6BCEB00487D67 /* SwiftUI.framework in Frameworks */,
+				BD06E9C930C6BCEB00487D67 /* WidgetKit.framework in Frameworks */,
+			);
+		};
 		BD8571AF30A77E690011E9EF /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
@@ -79,12 +142,23 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		BD06E9C730C6BCEB00487D67 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				BD06E9C830C6BCEB00487D67 /* WidgetKit.framework */,
+				BD06E9CA30C6BCEB00487D67 /* SwiftUI.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		BD8571A930A77E690011E9EF = {
 			isa = PBXGroup;
 			children = (
 				BD8571B430A77E690011E9EF /* korean */,
 				BD8571C630A77E6A0011E9EF /* koreanTests */,
 				BD8571D030A77E6A0011E9EF /* koreanUITests */,
+				BD06E9CC30C6BCEB00487D67 /* koreanWidget */,
+				BD06E9C730C6BCEB00487D67 /* Frameworks */,
 				BD8571B330A77E690011E9EF /* Products */,
 			);
 			sourceTree = "<group>";
@@ -95,6 +169,7 @@
 				BD8571B230A77E690011E9EF /* korean.app */,
 				BD8571C330A77E6A0011E9EF /* koreanTests.xctest */,
 				BD8571CD30A77E6A0011E9EF /* koreanUITests.xctest */,
+				BD06E9C630C6BCEB00487D67 /* koreanWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -102,6 +177,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		BD06E9C530C6BCEB00487D67 /* koreanWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BD06E9E030C6BCEC00487D67 /* Build configuration list for PBXNativeTarget "koreanWidgetExtension" */;
+			buildPhases = (
+				BD06E9C230C6BCEB00487D67 /* Sources */,
+				BD06E9C330C6BCEB00487D67 /* Frameworks */,
+				BD06E9C430C6BCEB00487D67 /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				BD06E9CC30C6BCEB00487D67 /* koreanWidget */,
+			);
+			name = koreanWidgetExtension;
+			productName = koreanWidgetExtension;
+			productReference = BD06E9C630C6BCEB00487D67 /* koreanWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		BD8571B130A77E690011E9EF /* korean */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = BD8571D430A77E6A0011E9EF /* Build configuration list for PBXNativeTarget "korean" */;
@@ -109,8 +202,12 @@
 				BD8571AE30A77E690011E9EF /* Sources */,
 				BD8571AF30A77E690011E9EF /* Frameworks */,
 				BD8571B030A77E690011E9EF /* Resources */,
+				BD06E9DD30C6BCEC00487D67 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
+			);
+			dependencies = (
+				BD06E9DB30C6BCEC00487D67 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				BD8571B430A77E690011E9EF /* korean */,
@@ -172,6 +269,9 @@
 				LastSwiftUpdateCheck = 2700;
 				LastUpgradeCheck = 2700;
 				TargetAttributes = {
+					BD06E9C530C6BCEB00487D67 = {
+						CreatedOnToolsVersion = 27.0;
+					};
 					BD8571B130A77E690011E9EF = {
 						CreatedOnToolsVersion = 27.0;
 					};
@@ -202,11 +302,17 @@
 				BD8571B130A77E690011E9EF /* korean */,
 				BD8571C230A77E6A0011E9EF /* koreanTests */,
 				BD8571CC30A77E6A0011E9EF /* koreanUITests */,
+				BD06E9C530C6BCEB00487D67 /* koreanWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		BD06E9C430C6BCEB00487D67 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
 		BD8571B030A77E690011E9EF /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
@@ -225,6 +331,11 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		BD06E9C230C6BCEB00487D67 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 		BD8571AE30A77E690011E9EF /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
@@ -243,6 +354,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		BD06E9DB30C6BCEC00487D67 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BD06E9C530C6BCEB00487D67 /* koreanWidgetExtension */;
+			targetProxy = BD06E9DA30C6BCEC00487D67 /* PBXContainerItemProxy */;
+		};
 		BD8571C530A77E6A0011E9EF /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = BD8571B130A77E690011E9EF /* korean */;
@@ -256,6 +372,66 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		BD06E9DE30C6BCEC00487D67 /* Debug configuration for PBXNativeTarget "koreanWidgetExtension" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = X4Z5HF2BAJ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = koreanWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = koreanWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sphynx.korean.koreanWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		BD06E9DF30C6BCEC00487D67 /* Release configuration for PBXNativeTarget "koreanWidgetExtension" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = X4Z5HF2BAJ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = koreanWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = koreanWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sphynx.korean.koreanWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		BD8571D530A77E6A0011E9EF /* Debug configuration for PBXNativeTarget "korean" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -536,6 +712,14 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		BD06E9E030C6BCEC00487D67 /* Build configuration list for PBXNativeTarget "koreanWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BD06E9DE30C6BCEC00487D67 /* Debug configuration for PBXNativeTarget "koreanWidgetExtension" */,
+				BD06E9DF30C6BCEC00487D67 /* Release configuration for PBXNativeTarget "koreanWidgetExtension" */,
+			);
+			defaultConfigurationName = Release;
+		};
 		BD8571AD30A77E690011E9EF /* Build configuration list for PBXProject "korean" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
