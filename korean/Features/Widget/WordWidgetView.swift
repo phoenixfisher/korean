@@ -18,16 +18,31 @@ struct WordWidgetView: View {
             switch family {
             case .accessoryCircular, .accessoryInline:
                 Text("\(entry.word.title)")
+                    .font(.title)
+                    .minimumScaleFactor(0.5)
 
             case .accessoryRectangular:
-                VStack(alignment: .leading) {
-                    Text(entry.word.title)
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(entry.word.title)
+                            .font(.headline)
+                            .lineLimit(1)
+
+                        if let hanja = entry.hanja {
+                            Text("(\(hanja))")
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                        }
+                    }
 
                     if let meaning = entry.word.subtext {
                         Text(meaning)
-                            .font(.caption)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.75)
                     }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
             default:
                 VStack(alignment: .leading, spacing: 8) {

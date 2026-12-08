@@ -59,8 +59,6 @@ struct ContentView: View {
                 }
             }
         }
-        .blur(radius: deepLinkFailure ? 2 : 0)
-        .animation(.easeInOut(duration: 0.2), value: deepLinkFailure)
         .onOpenURL { url in
             Task {
                 await openDeepLink(url)

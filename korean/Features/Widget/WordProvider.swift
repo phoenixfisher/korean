@@ -11,6 +11,8 @@ import WidgetKit
 struct WordTimelineEntry: TimelineEntry {
     let date: Date
     let word: DictionaryEntrySummary
+    let hanja: String?
+    let partOfSpeech: String?
 }
 
 struct WordProvider: TimelineProvider {
@@ -21,7 +23,9 @@ struct WordProvider: TimelineProvider {
                 id: 1,
                 title: "오늘",
                 subtext: "today"
-            )
+            ),
+            hanja: nil,
+            partOfSpeech: "명사"
         )
     }
 
@@ -35,9 +39,11 @@ struct WordProvider: TimelineProvider {
         }
 
         Task {
-            let word = (try? await DictionaryStore().randomEntrySummary())
+            let store = DictionaryStore()
+            let word = (try? await store.randomEntrySummary())
                 ?? placeholder(in: context).word
-            completion(WordTimelineEntry(date: .now, word: word))
+            let entry = await makeEntry(date: .now, word: word, store: store)
+            completion(entry)
         }
     }
 
@@ -61,10 +67,33 @@ struct WordProvider: TimelineProvider {
 
                 let word = (try? await store.randomEntrySummary())
                     ?? placeholder(in: context).word
-                entries.append(WordTimelineEntry(date: date, word: word))
+                let entry = await makeEntry(date: date, word: word, store: store)
+                entries.append(entry)
             }
 
             completion(Timeline(entries: entries, policy: .atEnd))
         }
+    }
+
+    private func makeEntry(
+        date: Date,
+        word: DictionaryEntrySummary,
+        store: DictionaryStore
+    ) async -> WordTimelineEntry {
+        guard let details = try? await store.entry(id: word.id) else {
+            return WordTimelineEntry(
+                date: date,
+                word: word,
+                hanja: nil,
+                partOfSpeech: nil
+            )
+        }
+
+        return WordTimelineEntry(
+            date: date,
+            word: word,
+            hanja: details.hanja.isEmpty ? nil : details.origin,
+            partOfSpeech: details.partOfSpeech
+        )
     }
 }
