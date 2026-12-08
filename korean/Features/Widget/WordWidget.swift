@@ -24,6 +24,7 @@ struct WordWidget: Widget {
         .supportedFamilies([
             .systemSmall,
             .systemMedium,
+            .accessoryCircular,
             .accessoryInline,
             .accessoryRectangular
         ])

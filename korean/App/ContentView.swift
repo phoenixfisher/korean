@@ -8,6 +8,8 @@ struct ContentView: View {
         case reference
     }
     
+    @State private var deepLinkFailure = false
+    
     @State private var selectedTab: AppTab = .search
     @State private var searchPath = NavigationPath()
     @FocusState private var searchFocused: Bool
@@ -56,6 +58,46 @@ struct ContentView: View {
                     ReferencesView()
                 }
             }
+        }
+        .blur(radius: deepLinkFailure ? 2 : 0)
+        .animation(.easeInOut(duration: 0.2), value: deepLinkFailure)
+        .onOpenURL { url in
+            Task {
+                await openDeepLink(url)
+            }
+        }
+        .alert("Deeplink Error", isPresented: $deepLinkFailure) {
+            Button(role: .confirm) {
+                deepLinkFailure = false
+            }
+        } message: {
+            Text("There was an error opening your word. Please use the search feature instead.")
+        }
+    }
+    
+    private func openDeepLink(_ url: URL) async {
+        guard
+            url.scheme == "korean",
+            url.host == "entry",
+            let idText = url.pathComponents.dropFirst().first,
+            let entryID = Int64(idText)
+                else {
+            return
+        }
+        
+        do {
+            let entry = try await DictionaryStore().entry(id: entryID)
+            let summary = DictionaryEntrySummary(
+                id: entry.id,
+                title: entry.lemma,
+                subtext: entry.senses.compactMap(\.englishLemma).first
+            )
+            
+            selectedTab = .search
+            searchPath = NavigationPath()
+            searchPath.append(summary)
+        } catch {
+            deepLinkFailure = true
         }
     }
 }

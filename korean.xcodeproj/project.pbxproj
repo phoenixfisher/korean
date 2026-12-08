@@ -70,9 +70,9 @@
 			membershipExceptions = (
 				Data/DictionaryModels.swift,
 				Data/DictionaryStore.swift,
-				Data/WordProvider.swift,
-				Features/Reference/Widget/WordWidget.swift,
-				Features/Reference/Widget/WordWidgetView.swift,
+				Features/Widget/WordProvider.swift,
+				Features/Widget/WordWidget.swift,
+				Features/Widget/WordWidgetView.swift,
 				Resources/KoreanDictionary.sqlite,
 			);
 			target = BD06E9C530C6BCEB00487D67 /* koreanWidgetExtension */;

@@ -16,13 +16,12 @@ struct WordWidgetView: View {
     var body: some View {
         Group {
             switch family {
-            case .accessoryInline:
-                Text("\(entry.word.title) · \(entry.word.subtext ?? "")")
+            case .accessoryCircular, .accessoryInline:
+                Text("\(entry.word.title)")
 
             case .accessoryRectangular:
                 VStack(alignment: .leading) {
                     Text(entry.word.title)
-                        .font(.headline)
 
                     if let meaning = entry.word.subtext {
                         Text(meaning)
@@ -32,9 +31,6 @@ struct WordWidgetView: View {
 
             default:
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("오늘의 단어")
-                        .font(.caption)
-
                     Text(entry.word.title)
                         .font(.largeTitle.bold())
 
