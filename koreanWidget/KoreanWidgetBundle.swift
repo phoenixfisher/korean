@@ -12,5 +12,6 @@ import SwiftUI
 struct KoreanWidgetBundle: WidgetBundle {
     var body: some Widget {
         WordWidget()
+        SearchWidget()
     }
 }

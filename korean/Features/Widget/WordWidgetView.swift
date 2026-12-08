@@ -19,7 +19,8 @@ struct WordWidgetView: View {
             case .accessoryCircular, .accessoryInline:
                 Text("\(entry.word.title)")
                     .font(.title)
-                    .minimumScaleFactor(0.5)
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
 
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 0) {

@@ -74,28 +74,39 @@ struct ContentView: View {
     }
     
     private func openDeepLink(_ url: URL) async {
-        guard
-            url.scheme == "korean",
-            url.host == "entry",
-            let idText = url.pathComponents.dropFirst().first,
-            let entryID = Int64(idText)
-                else {
-            return
-        }
-        
-        do {
-            let entry = try await DictionaryStore().entry(id: entryID)
-            let summary = DictionaryEntrySummary(
-                id: entry.id,
-                title: entry.lemma,
-                subtext: entry.senses.compactMap(\.englishLemma).first
-            )
-            
+        guard url.scheme == "korean" else { return }
+
+        switch url.host {
+        case "search":
             selectedTab = .search
             searchPath = NavigationPath()
-            searchPath.append(summary)
-        } catch {
-            deepLinkFailure = true
+            searchFocused = true
+
+        case "entry":
+            guard
+                let idText = url.pathComponents.dropFirst().first,
+                let entryID = Int64(idText)
+            else {
+                return
+            }
+
+            do {
+                let entry = try await DictionaryStore().entry(id: entryID)
+                let summary = DictionaryEntrySummary(
+                    id: entry.id,
+                    title: entry.lemma,
+                    subtext: entry.senses.compactMap(\.englishLemma).first
+                )
+
+                selectedTab = .search
+                searchPath = NavigationPath()
+                searchPath.append(summary)
+            } catch {
+                deepLinkFailure = true
+            }
+
+        default:
+            return
         }
     }
 }

@@ -70,6 +70,7 @@
 			membershipExceptions = (
 				Data/DictionaryModels.swift,
 				Data/DictionaryStore.swift,
+				Features/Widget/SearchWidget.swift,
 				Features/Widget/WordProvider.swift,
 				Features/Widget/WordWidget.swift,
 				Features/Widget/WordWidgetView.swift,

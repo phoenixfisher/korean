@@ -21,10 +21,10 @@ struct WordProvider: TimelineProvider {
             date: .now,
             word: DictionaryEntrySummary(
                 id: 1,
-                title: "오늘",
-                subtext: "today"
+                title: "단어",
+                subtext: "english translation"
             ),
-            hanja: nil,
+            hanja: "單語",
             partOfSpeech: "명사"
         )
     }
