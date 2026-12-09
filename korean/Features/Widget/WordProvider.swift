@@ -22,7 +22,7 @@ struct WordProvider: TimelineProvider {
             word: DictionaryEntrySummary(
                 id: 1,
                 title: "단어",
-                subtext: "english translation"
+                subtext: "word translation"
             ),
             hanja: "單語",
             partOfSpeech: "명사"

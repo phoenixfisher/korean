@@ -35,12 +35,12 @@ struct SearchWidgetProvider: TimelineProvider {
 
 struct SearchWidgetView: View {
     var body: some View {
-        ZStack/*(alignment: .topTrailing)*/ {
+        ZStack {
             Image(systemName: "magnifyingglass")
-                .font(.title.weight(.semibold))
+                .font(.title)
             
             Text("한")
-                .font(.caption)
+                .font(.caption.weight(.semibold))
                 .offset(x: -2, y: -1.5)
         }
         .scaleEffect(1.75)

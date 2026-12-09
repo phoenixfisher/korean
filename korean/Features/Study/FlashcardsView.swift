@@ -77,6 +77,7 @@ struct FlashcardsView: View {
                                 FlashcardCardView(
                                     card: nextCard,
                                     isFlipped: false,
+                                    textOpacity: Double(dragProgress),
                                     onFlip: {}
                                 )
                                 .scaleEffect(0.94 + (0.06 * dragProgress))
@@ -91,9 +92,7 @@ struct FlashcardsView: View {
                                 backgroundColor: dragTintColor,
                                 backgroundOpacity: dragTintOpacity
                             ) {
-                                withAnimation(.easeInOut(duration: 0.35)) {
-                                    flashcardSession.toggleAnswer()
-                                }
+                                flashcardSession.toggleAnswer()
                             }
                             .offset(dragOffset)
                             .rotationEffect(.degrees(Double(dragOffset.width / 25)))
@@ -249,12 +248,18 @@ struct FlashcardsView: View {
 struct FlashcardCardView: View {
     let card: DictionaryEntrySummary
     let isFlipped: Bool
+    var textOpacity: Double = 1
     var backgroundColor: Color? = nil
     var backgroundOpacity: Double? = nil
     let onFlip: () -> Void
+    
+    // Flip ui help
+    @State private var rotation = 0.0
+    @State private var isAnimating = false
+    private let halfDuration = 0.175
 
     var body: some View {
-        Button(action: onFlip) {
+        Button(action: flip) {
             ZStack {
                 RoundedRectangle(cornerRadius: 24)
                     .fill(.background.secondary)
@@ -266,24 +271,26 @@ struct FlashcardCardView: View {
                         .shadow(color: .black.opacity(0.1), radius: 10, y: 5)
                         .opacity(backgroundOpacity)
                 }
-
-                // Front
-                Text(card.title)
-                    .font(.largeTitle)
-                    .fontWeight(.bold)
-                    .padding()
-                    .opacity(isFlipped ? 0 : 1)
-
-                // Back
-                Text(card.subtext ?? "No definition available")
-                    .font(.title2)
-                    .multilineTextAlignment(.center)
-                    .padding()
-                    .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
-                    .opacity(isFlipped ? 1 : 0)
+                
+                Group {
+                    if !isFlipped {
+                        // Front
+                        Text(card.title)
+                            .font(.largeTitle)
+                            .fontWeight(.bold)
+                            .padding()
+                    } else {
+                        // Back
+                        Text(card.subtext ?? "No definition available")
+                            .font(.title2)
+                            .multilineTextAlignment(.center)
+                            .padding()
+                    }
+                }
+                .opacity(textOpacity)
             }
             .frame(maxWidth: .infinity, minHeight: 320)
-            .rotation3DEffect(.degrees(isFlipped ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+            .rotation3DEffect(.degrees(rotation), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
@@ -293,6 +300,32 @@ struct FlashcardCardView: View {
         )
         .accessibilityHint("Double tap to flip the card")
     }
+    
+    private func flip() {
+        guard !isAnimating else { return }
+        isAnimating = true
+
+        withAnimation(.easeIn(duration: halfDuration)) {
+            rotation = 90
+        }
+
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(halfDuration))
+
+            withTransaction(Transaction(animation: nil)) {
+                onFlip()
+                rotation = -90
+            }
+
+            withAnimation(.easeOut(duration: halfDuration)) {
+                rotation = 0
+            }
+
+            try? await Task.sleep(for: .seconds(halfDuration))
+            isAnimating = false
+        }
+    }
+
 }
 
 #Preview {
