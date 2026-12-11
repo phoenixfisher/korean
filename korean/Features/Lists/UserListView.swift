@@ -80,6 +80,10 @@ struct UserListView: View {
 
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    if !list.items.isEmpty && !editMode.isEditing {
+                        StudyMenu(listName: list.name, cards: list.items)
+                    }
+
                     if editMode.isEditing {
                         Button {
                             toggleSelectedFavorites()

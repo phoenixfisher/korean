@@ -60,6 +60,10 @@ struct FavoriteListView: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             if !editMode.isEditing {
+                                StudyMenu(listName: "Favorites", cards: favorites.map(\.summary))
+                            }
+
+                            if !editMode.isEditing {
                                 Button("Select", systemImage: "checkmark.circle") {
                                     selectedEntryIDs.removeAll()
                                     editMode = .active

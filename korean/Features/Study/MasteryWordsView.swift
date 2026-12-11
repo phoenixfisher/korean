@@ -20,6 +20,17 @@ struct MasteryWordsView: View {
             }
         }
         .navigationTitle(level.rawValue)
+        .toolbar {
+            if !words.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        StudyMenu(listName: level.rawValue, cards: words)
+                    } label: {
+                        Image(systemName: "ellipsis")
+                    }
+                }
+            }
+        }
         .overlay {
             if words.isEmpty {
                 ContentUnavailableView(
