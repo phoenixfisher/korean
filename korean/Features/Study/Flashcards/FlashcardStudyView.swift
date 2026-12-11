@@ -15,6 +15,7 @@ struct FlashcardStudyView: View {
     @State private var studySession: StudySession?
     @State private var flashcardSession: FlashcardSession
     @State private var studyCards: [StudyCard]
+    @State private var showsMeaningFirst = false
 
     private let swipeThreshold: CGFloat = 120
     private let dismissalDistance: CGFloat = 700
@@ -81,6 +82,7 @@ struct FlashcardStudyView: View {
                     FlashcardDeckView(
                         cards: $studyCards,
                         swipeThreshold: swipeThreshold,
+                        showsMeaningFirst: showsMeaningFirst,
                         onAnswer: submitAnswer
                     )
 
@@ -95,7 +97,8 @@ struct FlashcardStudyView: View {
                         },
                         onCorrect: {
                             submitActiveAnswer(.correct)
-                        }
+                        },
+                        onRestart: restartSession
                     )
                 }
                 .padding([.horizontal, .bottom])
@@ -104,6 +107,18 @@ struct FlashcardStudyView: View {
         .navigationTitle(flashcardSession.listName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(.hidden, for: .tabBar)
+        .toolbar {
+            Menu {
+                Button(showsMeaningFirst ? "Korean" : "English", systemImage: "arrow.up.arrow.down") {
+                    showsMeaningFirst.toggle()
+                }
+                Button("Reshuffle", systemImage: "shuffle", action: reshuffle)
+                Button("Restart", systemImage: "arrow.counterclockwise", action: restartSession)
+            } label: {
+                Image(systemName: "ellipsis")
+            }
+            .menuActionDismissBehavior(.disabled)
+        }
         .sensoryFeedback(
             .impact(weight: .medium),
             trigger: isPastSwipeThreshold
@@ -190,7 +205,7 @@ struct FlashcardStudyView: View {
                 for: .seconds(dismissalDuration + 0.05)
             )
 
-            studyCards.removeAll { $0.id == cardID }
+            studyCards.removeAll { $0.id == cardID && $0.phase == .dismissing }
         }
     }
 
@@ -209,6 +224,30 @@ struct FlashcardStudyView: View {
             width: direction.width / magnitude * dismissalDistance,
             height: direction.height / magnitude * dismissalDistance
         )
+    }
+
+    private func reshuffle() {
+        flashcardSession.reshuffleRemaining()
+        rebuildCards(from: flashcardSession.currentIndex)
+    }
+
+    private func restartSession() {
+        recordedReviews.forEach(modelContext.delete)
+        recordedReviews.removeAll()
+
+        let cards = flashcardSession.cards
+        flashcardSession = FlashcardSession(listName: flashcardSession.listName, cards: cards)
+        rebuildCards(from: 0)
+
+        studySession?.correctCount = 0
+        studySession?.wrongCount = 0
+        studySession?.completedAt = nil
+    }
+
+    private func rebuildCards(from startIndex: Int) {
+        studyCards = flashcardSession.cards.dropFirst(startIndex).enumerated().map { offset, entry in
+            StudyCard(entry: entry, order: startIndex + offset, phase: offset == 0 ? .active : .queued)
+        }
     }
 
     private func startSessionIfNeeded() {
@@ -237,7 +276,7 @@ struct FlashcardStudyView: View {
             entryID: entry.id,
             wasCorrect: answer == .correct,
             mode: .flashcards,
-            direction: .koreanToMeaning
+            direction: showsMeaningFirst ? .meaningToKorean : .koreanToMeaning
         )
 
         modelContext.insert(review)
@@ -255,29 +294,63 @@ struct FlashcardStudyView: View {
             return
         }
 
+        let startingOffset = CGSize(
+            width: review.wasCorrect
+                ? dismissalDistance
+                : -dismissalDistance,
+            height: 0
+        )
+
         modelContext.delete(review)
         flashcardSession.undo()
 
-        // The currently active card returns to the queue.
+        // Move the currently active card back underneath.
         if let activeCardIndex {
             studyCards[activeCardIndex].phase = .queued
             studyCards[activeCardIndex].offset = .zero
             studyCards[activeCardIndex].isFlipped = false
         }
 
-        // Restore the card that was most recently answered.
-        if let restoredEntry = flashcardSession.currentCard {
-            let restoredCard = StudyCard(
-                entry: restoredEntry,
-                order: flashcardSession.currentIndex,
-                phase: .active
-            )
-
-            studyCards.append(restoredCard)
-            studyCards.sort { $0.order < $1.order }
+        guard let restoredEntry = flashcardSession.currentCard else {
+            synchronizeRecord()
+            return
         }
 
+        var restoredCard = StudyCard(
+            entry: restoredEntry,
+            order: flashcardSession.currentIndex,
+            phase: .active
+        )
+
+        // Begin where the card previously disappeared.
+        restoredCard.offset = startingOffset
+
+        let restoredCardID = restoredCard.id
+
+        studyCards.append(restoredCard)
+        studyCards.sort { $0.order < $1.order }
+
         synchronizeRecord()
+
+        Task { @MainActor in
+            // Allow SwiftUI to render the card at its starting position first.
+            await Task.yield()
+
+            guard let restoredIndex = studyCards.firstIndex(
+                where: { $0.id == restoredCardID }
+            ) else {
+                return
+            }
+
+            withAnimation(
+                .spring(
+                    response: 0.45,
+                    dampingFraction: 0.82
+                )
+            ) {
+                studyCards[restoredIndex].offset = .zero
+            }
+        }
     }
 
     private func synchronizeRecord() {
@@ -294,6 +367,7 @@ private struct FlashcardDeckView: View {
     @Binding var cards: [StudyCard]
 
     let swipeThreshold: CGFloat
+    let showsMeaningFirst: Bool
     let onAnswer: (
         Int,
         FlashcardSession.Answer,
@@ -354,6 +428,7 @@ private struct FlashcardDeckView: View {
                     stackScale: stackScale,
                     stackOffset: stackOffset,
                     textOpacity: textOpacity,
+                    showsMeaningFirst: showsMeaningFirst,
                     onOffsetChange: { offset in
                         setOffset(offset, for: card.id)
                     },
@@ -435,27 +510,33 @@ private struct FlashcardControlsView: View {
     let canAnswer: Bool
     let dragWidth: CGFloat
     let swipeThreshold: CGFloat
-
+    
     let onUndo: () -> Void
     let onWrong: () -> Void
     let onCorrect: () -> Void
-
+    let onRestart: () -> Void
+    
     private var isPastThreshold: Bool {
         abs(dragWidth) >= swipeThreshold
     }
-
+    
     var body: some View {
         HStack {
-            Button(action: onUndo) {
+            Button {
+                if canUndo { onUndo() }
+            } label: {
                 Image(systemName: "arrow.uturn.backward")
                     .font(.title)
             }
             .frame(width: 66, height: 66)
             .glassEffect(.regular.interactive(), in: Circle())
             .allowsHitTesting(canUndo)
-
+            .contextMenu {
+                Button("Restart Session", systemImage: "arrow.counterclockwise", action: onRestart)
+            }
+            
             Spacer()
-
+            
             Button(role: .destructive, action: onWrong) {
                 Image(systemName: "xmark")
                     .font(.title)
@@ -466,9 +547,9 @@ private struct FlashcardControlsView: View {
                 y: isPastThreshold && dragWidth < 0 ? -20 : 0
             )
             .allowsHitTesting(canAnswer)
-
+            
             Spacer()
-
+            
             Button(action: onCorrect) {
                 Image(systemName: "checkmark")
                     .font(.title)
@@ -490,27 +571,29 @@ private struct FlashcardControlsView: View {
 }
 
 #Preview {
-    FlashcardStudyView(
-        session: FlashcardSession(
-            listName: "Example",
-            cards: [
-                DictionaryEntrySummary(
-                    id: 1,
-                    title: "한국어",
-                    subtext: "Korean"
-                ),
-                DictionaryEntrySummary(
-                    id: 2,
-                    title: "일본어",
-                    subtext: "Japanese"
-                ),
-                DictionaryEntrySummary(
-                    id: 3,
-                    title: "중국어",
-                    subtext: "Chinese"
-                )
-            ]
+    NavigationStack {
+        FlashcardStudyView(
+            session: FlashcardSession(
+                listName: "Example",
+                cards: [
+                    DictionaryEntrySummary(
+                        id: 1,
+                        title: "한국어",
+                        subtext: "Korean"
+                    ),
+                    DictionaryEntrySummary(
+                        id: 2,
+                        title: "일본어",
+                        subtext: "Japanese"
+                    ),
+                    DictionaryEntrySummary(
+                        id: 3,
+                        title: "중국어",
+                        subtext: "Chinese"
+                    )
+                ]
+            )
         )
-    )
+    }
     .modelContainer(for: StudySession.self, inMemory: true)
 }

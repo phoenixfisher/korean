@@ -12,7 +12,7 @@ struct FlashcardSession {
     }
 
     let listName: String
-    let cards: [DictionaryEntrySummary]
+    private(set) var cards: [DictionaryEntrySummary]
 
     private(set) var isAnswerShowing = false
     private var answers: [Answer] = []
@@ -51,5 +51,10 @@ struct FlashcardSession {
     mutating func undo() {
         guard answers.popLast() != nil else { return }
         isAnswerShowing = false
+    }
+
+    mutating func reshuffleRemaining() {
+        guard currentIndex < cards.count else { return }
+        cards.replaceSubrange(currentIndex..., with: cards[currentIndex...].shuffled())
     }
 }
