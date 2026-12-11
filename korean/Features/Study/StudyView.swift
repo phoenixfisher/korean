@@ -97,7 +97,7 @@ struct StudyView: View {
                                 ForEach(studyLists) { list in
                                     NavigationLink {
                                         switch mode {
-                                        case .flashcards: FlashcardStudyView(session: FlashcardSession(listName: list.name, cards: list.cards))
+                                        case .flashcards: FlashcardStudyView(session: FlashcardSession(listName: list.name, cards: list.cards.shuffled()))
                                         default: StudyModeView()
                                         }
                                     } label: {

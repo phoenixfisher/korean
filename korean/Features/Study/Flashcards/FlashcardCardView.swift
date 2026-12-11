@@ -20,7 +20,6 @@ struct StudyCard: Identifiable {
     var offset: CGSize = .zero
     var isFlipped = false
     var phase: CardPhase
-
     // Using order means duplicate dictionary entries would still be unique cards.
     var id: Int { order }
 }
@@ -32,6 +31,7 @@ struct FlashcardCardView: View {
     let stackScale: CGFloat
     let stackOffset: CGFloat
     let textOpacity: Double
+    let showsMeaningFirst: Bool
 
     let onOffsetChange: (CGSize) -> Void
     let onFlip: () -> Void
@@ -67,12 +67,12 @@ struct FlashcardCardView: View {
 
                 Group {
                     if card.isFlipped {
-                        Text(card.entry.subtext ?? "No definition available")
+                        Text(showsMeaningFirst ? card.entry.title : card.entry.subtext ?? "No definition available")
                             .font(.title2)
                             .multilineTextAlignment(.center)
                             .padding()
                     } else {
-                        Text(card.entry.title)
+                        Text(showsMeaningFirst ? card.entry.subtext ?? "No definition available" : card.entry.title)
                             .font(.largeTitle)
                             .fontWeight(.bold)
                             .multilineTextAlignment(.center)
@@ -99,7 +99,7 @@ struct FlashcardCardView: View {
         )
         .highPriorityGesture(dragGesture)
         .accessibilityLabel(
-            card.isFlipped
+            card.isFlipped != showsMeaningFirst
                 ? card.entry.subtext ?? "No definition available"
                 : card.entry.title
         )
